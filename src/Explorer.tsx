@@ -12,9 +12,7 @@ import {
   FolderPlus,
   MoreHorizontal,
   Pencil,
-  Plus,
   Trash2,
-  X,
 } from 'lucide-react'
 import {
   AlertDialog,
@@ -77,6 +75,11 @@ interface TreeProps extends Props {
   onDeleteNote?: (note: Note) => void
 }
 
+interface FolderEditState extends Group {
+  originalName: string
+  key: number
+}
+
 const HOVER_EXPAND_MS = 450
 
 const toolBtn =
@@ -106,7 +109,7 @@ export function Explorer({
   const t = useT()
   const et = useExplorerT()
 
-  const [editing, edit] = useState<Group>()
+  const [editing, edit] = useState<FolderEditState>()
   const [deletingFolder, setDeletingFolder] = useState<Group | null>(null)
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null)
   const [dragging, setDragging] = useState<DragItem | null>(null)
@@ -117,6 +120,9 @@ export function Explorer({
   const hoverFolderRef = useRef<string | null>(null)
   const suppressFocusRestoreRef = useRef(false)
   const folderInputRef = useRef<HTMLInputElement>(null)
+  const editKeyRef = useRef(0)
+  const commitGuardRef = useRef(false)
+  const hadFocusRef = useRef(false)
 
   const closed = new Set(scope.closed)
   const searching = !!(scope.query.trim() || scope.tag)
@@ -147,13 +153,18 @@ export function Explorer({
     }
   }, [])
 
+  const editingKey = editing?.key
+  const editingId = editing?.id
   useEffect(() => {
-    if (!editing) return
+    if (editingKey === undefined) return
     const frame = window.requestAnimationFrame(() => {
-      folderInputRef.current?.focus()
+      const input = folderInputRef.current
+      if (!input) return
+      input.focus()
+      if (editingId) input.select()
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [editing])
+  }, [editingKey, editingId])
 
   function handleMenuCloseAutoFocus(e: Event) {
     if (suppressFocusRestoreRef.current) {
@@ -162,9 +173,49 @@ export function Explorer({
     }
   }
 
-  function openFolderEditor(group: Group) {
-    suppressFocusRestoreRef.current = true
-    edit(group)
+  function openFolderEditor(group: Group, fromMenu = false) {
+    if (fromMenu) suppressFocusRestoreRef.current = true
+    commitGuardRef.current = false
+    hadFocusRef.current = false
+    if (!group.id && group.parentId) {
+      expandFolderIfClosed(group.parentId)
+    }
+    editKeyRef.current += 1
+    edit({ ...group, originalName: group.id ? group.name : '', key: editKeyRef.current })
+  }
+
+  function cancelFolderEdit() {
+    commitGuardRef.current = true
+    edit(undefined)
+  }
+
+  function commitInlineFolder(current: FolderEditState) {
+    if (commitGuardRef.current) return
+    const trimmed = current.name.trim()
+    if (!trimmed || (current.id && trimmed === current.originalName.trim())) {
+      cancelFolderEdit()
+      return
+    }
+    commitGuardRef.current = true
+    run(async () => {
+      try {
+        const folder = await store.saveFolder(trimmed, current.id || undefined, current.parentId)
+        if (current.id) {
+          edit((prev) => (prev?.key === current.key ? undefined : prev))
+        } else {
+          const nextClosed = scope.closed
+            ? scope.closed.filter((id) => id !== current.parentId)
+            : undefined
+          filter({ ...scope, query: '', folder, closed: nextClosed })
+          edit((prev) => (prev?.key === current.key ? undefined : prev))
+        }
+      } catch (err) {
+        if (editKeyRef.current === current.key) {
+          commitGuardRef.current = false
+        }
+        throw err
+      }
+    })
   }
 
   function requestDeleteFolder(folder: Group) {
@@ -285,7 +336,7 @@ export function Explorer({
   }
 
   function handleRootDragOver(e: DragEvent) {
-    if ((e.target as Element).closest('[data-note-id]')) return
+    if ((e.target as Element).closest('[data-folder-group]')) return
     if (!isInternalEvent(e)) return
     const item = draggingRef.current
     if (item && !canDropExplorerItem(item, '', folders, notes)) {
@@ -305,7 +356,7 @@ export function Explorer({
   }
 
   function handleRootDrop(e: DragEvent) {
-    if ((e.target as Element).closest('[data-note-id]')) return
+    if ((e.target as Element).closest('[data-folder-group]')) return
     if (!isInternalEvent(e)) return
     const item = readDragItem(e.dataTransfer, draggingRef.current)
     e.preventDefault()
@@ -362,11 +413,11 @@ export function Explorer({
           <FilePlus2 />
           <span>{t('New note')}</span>
         </Item>
-        <Item onSelect={() => openFolderEditor({ id: '', name: '', parentId: f.id })}>
+        <Item onSelect={() => openFolderEditor({ id: '', name: '', parentId: f.id }, true)}>
           <FolderPlus />
           <span>{t('New subfolder')}</span>
         </Item>
-        <Item onSelect={() => openFolderEditor(f)}>
+        <Item onSelect={() => openFolderEditor(f, true)}>
           <Pencil />
           <span>{t('Rename')}</span>
         </Item>
@@ -443,9 +494,67 @@ export function Explorer({
     )
   }
 
+  function renderInlineFolderInput(current: FolderEditState) {
+    return (
+      <Input
+        key={current.key}
+        ref={folderInputRef}
+        autoFocus
+        dir="auto"
+        aria-label={t('Folder name')}
+        placeholder={t('Folder name')}
+        value={current.name}
+        onFocus={() => {
+          hadFocusRef.current = true
+        }}
+        onChange={(e) => edit({ ...current, name: e.target.value })}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            e.stopPropagation()
+            commitInlineFolder(current)
+          } else if (e.key === 'Escape') {
+            e.preventDefault()
+            e.stopPropagation()
+            cancelFolderEdit()
+          }
+        }}
+        onBlur={() => {
+          if (!hadFocusRef.current) return
+          commitInlineFolder(current)
+        }}
+        draggable={false}
+        onDragStart={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+        }}
+        className="h-[26px] min-w-0 flex-1 rounded-[4px] border border-solid border-ring bg-background px-1.5 py-0 text-[13px] font-normal text-foreground shadow-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/60 md:text-[13px]"
+      />
+    )
+  }
+
+  function renderFolderDraftRow() {
+    if (!editing || editing.id !== '') return null
+    return (
+      <div
+        data-folder-draft=""
+        draggable={false}
+        onDragStart={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+        }}
+        className="flex min-w-0 items-center gap-[7px] rounded-[5px] py-[2px] ps-[26px] pe-[5px] text-muted-foreground"
+      >
+        <Folder className="size-4 shrink-0 stroke-[1.7]" />
+        {renderInlineFolderInput(editing)}
+      </div>
+    )
+  }
+
   function branch(parent = '') {
     return (
       <>
+        {editing && editing.id === '' && (editing.parentId ?? '') === parent && renderFolderDraftRow()}
         {folders
           .filter((f) => (f.parentId ?? '') === parent && (!searching || paths.has(f.id)))
           .map((f) => {
@@ -454,89 +563,112 @@ export function Explorer({
             const menuKey = `folder:${f.id}`
             const isDraggingThis = dragging?.kind === 'folder' && dragging.id === f.id
             const isDropActive = dropTarget === f.id
+            const isRenamingThis = editing?.id === f.id
 
             return (
-              <Collapsible key={f.id} open={expanded}>
+              <Collapsible
+                key={f.id}
+                open={expanded}
+                data-folder-group={f.id}
+                data-drop-active={isDropActive ? 'true' : undefined}
+                onDragOver={(e) => handleFolderDragOver(f.id, expanded, e)}
+                onDragLeave={(e) => handleFolderDragLeave(f.id, e)}
+                onDrop={(e) => handleFolderDrop(f.id, e)}
+                className={`${s.folderGroup} ${isDropActive ? s.folderDropActive : ''}`}
+              >
                 <ContextMenu>
                   <ContextMenuTrigger asChild>
                     <div
                       data-folder-id={f.id}
                       data-selected={selected}
                       data-menu-open={openMenuKey === menuKey ? 'true' : undefined}
-                      data-drop-active={isDropActive ? 'true' : undefined}
-                      draggable
+                      draggable={!isRenamingThis}
                       onDragStart={(e) => handleDragStart({ kind: 'folder', id: f.id }, e)}
                       onDragEnd={handleDragEnd}
-                      onDragOver={(e) => handleFolderDragOver(f.id, expanded, e)}
-                      onDragLeave={(e) => handleFolderDragLeave(f.id, e)}
-                      onDrop={(e) => handleFolderDrop(f.id, e)}
-                      className={`${s.row} relative flex items-center rounded-[5px] pe-0.5 transition-[background-color,color,box-shadow] duration-150 ease-out motion-reduce:transition-none hover:bg-accent hover:text-foreground ${
-                        isDropActive
-                          ? s.dropActive
-                          : selected
-                            ? 'bg-accent text-foreground'
-                            : 'text-muted-foreground'
+                      className={`${s.row} relative flex items-center rounded-[5px] pe-0.5 transition-[background-color,color] duration-150 ease-out motion-reduce:transition-none hover:bg-accent hover:text-foreground ${
+                        selected ? 'bg-accent text-foreground' : 'text-muted-foreground'
                       } ${isDraggingThis ? s.dragging : ''}`}
                     >
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        title={f.name}
-                        aria-expanded={expanded}
-                        onClick={() => {
-                          const next = new Set(scope.closed)
-                          if (expanded) next.add(f.id)
-                          else next.delete(f.id)
-                          filter({
-                            ...scope,
-                            query: '',
-                            tag: undefined,
-                            folder: f.id,
-                            closed: [...next],
-                          })
-                        }}
-                        className="h-auto min-w-0 flex-1 justify-start gap-[7px] rounded-[5px] border-0 bg-transparent px-[7px] py-[5px] text-start text-[13px] font-normal text-inherit hover:bg-transparent hover:text-inherit max-[721px]:min-h-[34px] [&_svg]:stroke-[1.7]"
-                      >
-                        <ChevronRight className={`${s.chevron} shrink-0`} />
-                        {expanded ? (
-                          <FolderOpen className="size-4 shrink-0" />
-                        ) : (
-                          <Folder className="size-4 shrink-0" />
-                        )}
-                        <span dir="auto" className="overflow-hidden text-ellipsis whitespace-nowrap">
-                          {f.name}
-                        </span>
-                      </Button>
-                      <div className={`${s.actions} shrink-0 items-center`}>
-                        <DropdownMenu
-                          onOpenChange={(open) =>
-                            setOpenMenuKey((prev) => (open ? menuKey : prev === menuKey ? null : prev))
-                          }
-                        >
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`${et('More actions for')} ${f.name}`}
-                              draggable={false}
-                              onDragStart={(e) => {
-                                e.preventDefault()
-                                e.stopPropagation()
-                              }}
-                              className={actionBtn}
-                            >
-                              <MoreHorizontal />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent
-                            align="end"
-
-                            onCloseAutoFocus={handleMenuCloseAutoFocus}
+                      {isRenamingThis && editing ? (
+                        <div className="flex min-w-0 flex-1 items-center gap-[7px] px-[7px] py-[2px]">
+                          <ChevronRight
+                            style={expanded ? { transform: 'rotate(90deg)' } : undefined}
+                            className={`${s.chevron} shrink-0 stroke-[1.7]`}
+                          />
+                          {expanded ? (
+                            <FolderOpen className="size-4 shrink-0 stroke-[1.7]" />
+                          ) : (
+                            <Folder className="size-4 shrink-0 stroke-[1.7]" />
+                          )}
+                          {renderInlineFolderInput(editing)}
+                        </div>
+                      ) : (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title={f.name}
+                            aria-expanded={expanded}
+                            onClick={() => {
+                              const next = new Set(scope.closed)
+                              if (expanded) next.add(f.id)
+                              else next.delete(f.id)
+                              filter({
+                                ...scope,
+                                query: '',
+                                tag: undefined,
+                                folder: f.id,
+                                closed: [...next],
+                              })
+                            }}
+                            className="h-auto min-w-0 flex-1 justify-start gap-[7px] rounded-[5px] border-0 bg-transparent px-[7px] py-[5px] text-start text-[13px] font-normal text-inherit hover:bg-transparent hover:text-inherit max-[721px]:min-h-[34px] [&_svg]:stroke-[1.7]"
                           >
-                            <MenuItems render={() => renderFolderMenuItems(f, 'dropdown')} />
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
+                            <ChevronRight className={`${s.chevron} shrink-0`} />
+                            {expanded ? (
+                              <FolderOpen className="size-4 shrink-0" />
+                            ) : (
+                              <Folder className="size-4 shrink-0" />
+                            )}
+                            <span
+                              dir="auto"
+                              className="overflow-hidden text-ellipsis whitespace-nowrap"
+                            >
+                              {f.name}
+                            </span>
+                          </Button>
+                          <div className={`${s.actions} shrink-0 items-center`}>
+                            <DropdownMenu
+                              onOpenChange={(open) =>
+                                setOpenMenuKey((prev) =>
+                                  open ? menuKey : prev === menuKey ? null : prev,
+                                )
+                              }
+                            >
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`${et('More actions for')} ${f.name}`}
+                                  draggable={false}
+                                  onDragStart={(e) => {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                  }}
+                                  className={actionBtn}
+                                >
+                                  <MoreHorizontal />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                align="end"
+                                onCloseAutoFocus={handleMenuCloseAutoFocus}
+                              >
+                                <MenuItems render={() => renderFolderMenuItems(f, 'dropdown')} />
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </ContextMenuTrigger>
                   <ContextMenuContent onCloseAutoFocus={handleMenuCloseAutoFocus}>
@@ -544,7 +676,7 @@ export function Explorer({
                   </ContextMenuContent>
                 </ContextMenu>
                 <CollapsibleContent className="ms-3 min-w-0 border-0 border-s border-solid border-border ps-[5px]">
-                  {expanded && branch(f.id)}
+                  {branch(f.id)}
                 </CollapsibleContent>
               </Collapsible>
             )
@@ -646,33 +778,16 @@ export function Explorer({
         >
           {showRootHint ? et('Drop to move to root') : t('Files')}
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              title={et('Create')}
-              aria-label={et('Create')}
-              className={toolBtn}
-            >
-              <Plus />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-
-            onCloseAutoFocus={handleMenuCloseAutoFocus}
-          >
-            <DropdownMenuItem onSelect={() => newNote(scope.folder ?? '')}>
-              <FilePlus2 />
-              <span>{t('New note')}</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => openFolderEditor({ id: '', name: '', parentId: '' })}>
-              <FolderPlus />
-              <span>{t('New folder')}</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('New folder')}
+          title={t('New folder')}
+          onClick={() => openFolderEditor({ id: '', name: '', parentId: '' })}
+          className={toolBtn}
+        >
+          <FolderPlus />
+        </Button>
         <Button
           variant="ghost"
           size="icon"
@@ -684,72 +799,6 @@ export function Explorer({
           {closed.size ? <ChevronsUpDown /> : <ChevronsDownUp />}
         </Button>
       </div>
-      {editing && (
-        <form
-          className="grid shrink-0 grid-cols-[1fr_auto] gap-1.5"
-          onSubmit={(e) => {
-            e.preventDefault()
-            run(async () => {
-              const folder = await store.saveFolder(
-                editing.name,
-                editing.id || undefined,
-                editing.parentId,
-              )
-              filter({ query: '', folder })
-              edit(undefined)
-            })
-          }}
-        >
-          <Input
-            ref={folderInputRef}
-            autoFocus
-            required
-            placeholder={t('Folder name')}
-            aria-label={t('Folder name')}
-            value={editing.name}
-            onChange={(e) => edit({ ...editing, name: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') edit(undefined)
-            }}
-            className="col-span-full h-auto max-w-full min-w-0 rounded-md border border-solid border-border bg-background px-2.5 py-[7px] text-[13px] text-foreground shadow-none placeholder:text-muted-foreground"
-          />
-          <select
-            aria-label={t('Parent folder')}
-            value={editing.parentId ?? ''}
-            onChange={(e) => edit({ ...editing, parentId: e.target.value })}
-            className="col-span-full max-w-full min-w-0 rounded-md border border-solid border-border bg-background px-2.5 py-[7px] text-[13px] text-foreground"
-          >
-            <option value="" className="bg-background text-foreground">
-              {t('Root')}
-            </option>
-            {folders
-              .filter((f) => !ancestors(folders, f.id).some((a) => a.id === editing.id))
-              .map((f) => (
-                <option key={f.id} value={f.id} className="bg-background text-foreground">
-                  {folderPath(folders, f.id)}
-                </option>
-              ))}
-          </select>
-          <Button
-            type="submit"
-            variant="secondary"
-            size="sm"
-            className="h-auto justify-center rounded-[5px] border-0 bg-accent px-[7px] py-[5px] text-[13px] font-medium text-foreground shadow-none hover:bg-accent/80 max-[721px]:min-h-[34px]"
-          >
-            {t('Save')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t('Cancel folder')}
-            onClick={() => edit(undefined)}
-            className="h-auto w-auto min-w-[30px] justify-center rounded-[5px] border-0 bg-accent px-[7px] py-[5px] text-muted-foreground hover:bg-accent/80 hover:text-foreground max-[721px]:min-h-[34px] [&_svg]:size-4"
-          >
-            <X />
-          </Button>
-        </form>
-      )}
       <ScrollArea
         className={`${s.tree} min-h-[100px] flex-1`}
         viewportClassName="[&>div]:!flex [&>div]:min-h-full [&>div]:!w-full [&>div]:!min-w-0 [&>div]:flex-col"

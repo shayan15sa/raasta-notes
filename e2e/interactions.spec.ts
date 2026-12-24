@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
 async function createFolder(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Create', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'New folder' }).click()
-  await page.getByLabel('Folder name').fill(name)
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'New folder', exact: true }).click()
+  const input = page.getByLabel('Folder name')
+  await input.fill(name)
+  await input.press('Enter')
   await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
 }
 
@@ -71,4 +71,89 @@ test('folder drag prevents cycles and keyboard menu can move back to root', asyn
   await page.getByRole('menuitem', { name: 'Root' }).press('Enter')
   await parent.click()
   await expect(child).toBeVisible()
+})
+
+test('inline folder cancel, whole-area nested drops, and collapse animation', async ({ page }) => {
+  await page.goto('/')
+  const title = page.getByLabel('Note title')
+  const folder = page.getByLabel('Move to folder')
+
+  await page.getByRole('button', { name: 'New folder', exact: true }).click()
+  const folderInput = page.getByLabel('Folder name')
+  await expect(folderInput).toBeVisible()
+  await folderInput.fill('Cancelled')
+  await folderInput.press('Escape')
+  await expect(folderInput).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Cancelled', exact: true })).toHaveCount(0)
+
+  await title.fill('Loose note')
+  await expect(page.getByRole('button', { name: 'Loose note', exact: true })).toBeVisible()
+
+  await createFolder(page, 'Outer')
+  await page.getByRole('button', { name: 'Outer', exact: true }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'New subfolder' }).click()
+  await folderInput.fill('Inner')
+  await folderInput.press('Enter')
+  await expect(page.getByRole('button', { name: 'Inner', exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await title.fill('Outer child')
+  await expect(page.getByRole('button', { name: 'Outer child', exact: true })).toBeVisible()
+  const outerChild = page.locator('[data-note-id]').filter({ hasText: 'Outer child' })
+  await outerChild.dragTo(page.getByRole('button', { name: 'Outer', exact: true }))
+  await expect(folder).toHaveText('Outer')
+
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await title.fill('Inner child')
+  await expect(page.getByRole('button', { name: 'Inner child', exact: true })).toBeVisible()
+  const innerChild = page.locator('[data-note-id]').filter({ hasText: 'Inner child' })
+  await innerChild.dragTo(page.getByRole('button', { name: 'Inner', exact: true }))
+  await expect(folder).toHaveText('Outer / Inner')
+
+  const looseNote = page.locator('[data-note-id]').filter({ hasText: 'Loose note' })
+  await looseNote.click()
+  await expect(folder).toContainText('Unfiled')
+
+  await looseNote.dragTo(outerChild)
+  await expect(folder).toHaveText('Outer')
+
+  await looseNote.dragTo(innerChild)
+  await expect(folder).toHaveText('Outer / Inner')
+
+  const waitForCollapsibleAnimation = () =>
+    page.evaluate(
+      () =>
+        new Promise<string>((resolve) => {
+          const onStart = (e: AnimationEvent) => {
+            if (
+              e.target instanceof Element &&
+              e.target.matches('[data-slot="collapsible-content"]')
+            ) {
+              clearTimeout(timer)
+              document.removeEventListener('animationstart', onStart, true)
+              resolve(e.animationName)
+            }
+          }
+          const timer = setTimeout(() => {
+            document.removeEventListener('animationstart', onStart, true)
+            resolve('')
+          }, 1000)
+          document.addEventListener('animationstart', onStart, true)
+        }),
+    )
+
+  const outerButton = page.getByRole('button', { name: 'Outer', exact: true })
+  const outerContent = page.locator('[data-slot="collapsible-content"]').first()
+  await expect(outerContent).toHaveAttribute('data-state', 'open')
+
+  const collapseAnim = waitForCollapsibleAnimation()
+  await outerButton.click()
+  expect(await collapseAnim).toContain('collapsible')
+  await expect(innerChild).toBeHidden()
+
+  const expandAnim = waitForCollapsibleAnimation()
+  await outerButton.click()
+  expect(await expandAnim).toContain('collapsible')
+  await expect(outerContent).toHaveAttribute('data-state', 'open')
+  await expect(innerChild).toBeVisible()
 })
