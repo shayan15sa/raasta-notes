@@ -8,11 +8,11 @@ import {
   FileText,
   Folder,
   FolderInput,
-  FolderOpen,
   FolderPlus,
   MoreHorizontal,
   Pencil,
   Plus,
+  Smile,
   Trash2,
 } from 'lucide-react'
 import {
@@ -60,6 +60,7 @@ import {
   type DragItem,
 } from './explorer-dnd'
 import { useExplorerT } from './explorer-labels'
+import { FolderIcon, FolderIconPickerDialog } from './FolderIcon'
 import { ancestors, folderPath, matches, type Folder as Group, type Scope } from './organization'
 import type { Props } from './Organize'
 import type { Note } from './db'
@@ -112,6 +113,7 @@ export function Explorer({
 
   const [editing, edit] = useState<FolderEditState>()
   const [deletingFolder, setDeletingFolder] = useState<Group | null>(null)
+  const [iconFolder, setIconFolder] = useState<Group | null>(null)
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null)
   const [dragging, setDragging] = useState<DragItem | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null>(null)
@@ -222,6 +224,11 @@ export function Explorer({
   function requestDeleteFolder(folder: Group) {
     suppressFocusRestoreRef.current = true
     setDeletingFolder(folder)
+  }
+
+  function openIconPicker(folder: Group) {
+    suppressFocusRestoreRef.current = true
+    setIconFolder(folder)
   }
 
   function expandFolderIfClosed(folderId: string) {
@@ -388,7 +395,7 @@ export function Explorer({
           )}
           {targets.folders.map((target) => (
             <Item key={target.id} onSelect={() => moveFolder(f, target.id)}>
-              <Folder />
+              <FolderIcon icon={target.icon} />
               <span dir="auto" className="truncate">
                 {folderPath(folders, target.id)}
               </span>
@@ -424,6 +431,12 @@ export function Explorer({
             <span>{t('Rename')}</span>
           </Item>
         )}
+        {store.setFolderIcon && (
+          <Item onSelect={() => openIconPicker(f)}>
+            <Smile />
+            <span>{et('Change icon')}</span>
+          </Item>
+        )}
         {store.kind !== 'directory' && renderFolderMoveSubmenu(f, kind)}
         <Separator />
         <Item variant="destructive" onSelect={() => requestDeleteFolder(f)}>
@@ -457,7 +470,7 @@ export function Explorer({
           )}
           {targets.folders.map((target) => (
             <Item key={target.id} onSelect={() => moveNote(n, target.id)}>
-              <Folder />
+              <FolderIcon icon={target.icon} />
               <span dir="auto" className="truncate">
                 {folderPath(folders, target.id)}
               </span>
@@ -598,11 +611,7 @@ export function Explorer({
                             style={expanded ? { transform: 'rotate(90deg)' } : undefined}
                             className={`${s.chevron} shrink-0 stroke-[1.7]`}
                           />
-                          {expanded ? (
-                            <FolderOpen className="size-4 shrink-0 stroke-[1.7]" />
-                          ) : (
-                            <Folder className="size-4 shrink-0 stroke-[1.7]" />
-                          )}
+                          <FolderIcon icon={f.icon} expanded={expanded} className="size-4" />
                           {renderInlineFolderInput(editing)}
                         </div>
                       ) : (
@@ -627,11 +636,7 @@ export function Explorer({
                             className="h-auto min-w-0 flex-1 justify-start gap-[7px] rounded-[5px] border-0 bg-transparent px-[7px] py-[5px] text-start text-[13px] font-normal text-inherit hover:bg-transparent hover:text-inherit max-[721px]:min-h-[34px] [&_svg]:stroke-[1.7]"
                           >
                             <ChevronRight className={`${s.chevron} shrink-0`} />
-                            {expanded ? (
-                              <FolderOpen className="size-4 shrink-0" />
-                            ) : (
-                              <Folder className="size-4 shrink-0" />
-                            )}
+                            <FolderIcon icon={f.icon} expanded={expanded} className="size-4" />
                             <span dir="auto" className="overflow-hidden text-ellipsis whitespace-nowrap">
                               {f.name}
                             </span>
@@ -880,6 +885,20 @@ export function Explorer({
           })}
         </div>
       )}
+      <FolderIconPickerDialog
+        folder={iconFolder}
+        onOpenChange={(open) => {
+          if (!open) setIconFolder(null)
+        }}
+        onSelect={(icon) => {
+          const target = iconFolder
+          setIconFolder(null)
+          if (!target || !store.setFolderIcon) return
+          run(async () => {
+            await store.setFolderIcon!(target.id, icon)
+          })
+        }}
+      />
       <AlertDialog
         open={deletingFolder !== null}
         onOpenChange={(open) => {

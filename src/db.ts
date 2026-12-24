@@ -52,7 +52,8 @@ export function browserStore(name = 'Browser', database = 'raasta-notes'): Store
     async saveFolder(raw, id, parentId = '') {
       const name = cleanName(raw)
       return db.transaction('rw', db.folders, async () => {
-        if (id) await checkFolder(id)
+        const existing = id ? await db.folders.get(id) : undefined
+        if (id && !existing) throw new Error('Folder no longer exists.')
         const folders = await db.folders.toArray()
         await checkFolder(parentId)
         if (id && ancestors(folders, parentId).some((f) => f.id === id))
@@ -66,7 +67,19 @@ export function browserStore(name = 'Browser', database = 'raasta-notes'): Store
           )
         )
           throw new Error('That folder already exists.')
-        return db.folders.put({ id: id ?? crypto.randomUUID(), name, parentId })
+        const record: Folder = { id: id ?? crypto.randomUUID(), name, parentId }
+        if (existing?.icon) record.icon = existing.icon
+        return db.folders.put(record)
+      })
+    },
+    async setFolderIcon(id, icon) {
+      await db.transaction('rw', db.folders, async () => {
+        const existing = await db.folders.get(id)
+        if (!existing) throw new Error('Folder no longer exists.')
+        const next: Folder = { ...existing }
+        if (icon) next.icon = icon
+        else delete next.icon
+        await db.folders.put(next)
       })
     },
     async removeFolder(id) {

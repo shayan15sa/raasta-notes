@@ -58,11 +58,41 @@ export function fileStore(root: LocalHandle): Store {
     if (!file) throw new Error(conflict)
     return file
   }
+  const iconStorageKey = `raasta-notes:folder-icons:${encodeURIComponent(root.name)}`
+  const readIconMap = (): Record<string, string> => {
+    try {
+      const raw = window.localStorage.getItem(iconStorageKey)
+      if (!raw) return {}
+      const parsed = JSON.parse(raw) as unknown
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+      const out: Record<string, string> = {}
+      for (const [k, v] of Object.entries(parsed)) if (typeof v === 'string' && v) out[k] = v
+      return out
+    } catch {
+      return {}
+    }
+  }
+  const writeIconMap = (map: Record<string, string>) => {
+    try {
+      if (Object.keys(map).length) window.localStorage.setItem(iconStorageKey, JSON.stringify(map))
+      else window.localStorage.removeItem(iconStorageKey)
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
+  }
   const publish = () => {
+    const icons = readIconMap()
     const folders: Folder[] = []
     for (const [id, dir] of dirs)
-      if (id)
-        folders.push({ name: dir.name, id, parentId: id.slice(0, Math.max(0, id.lastIndexOf('/'))) })
+      if (id) {
+        const entry: Folder = {
+          name: dir.name,
+          id,
+          parentId: id.slice(0, Math.max(0, id.lastIndexOf('/'))),
+        }
+        if (icons[id]) entry.icon = icons[id]
+        folders.push(entry)
+      }
     const result = {
       folders,
       notes: [...files.values()].map((e) => e.note).sort((a, b) => b.updatedAt - a.updatedAt),
@@ -228,12 +258,26 @@ export function fileStore(root: LocalHandle): Store {
         publish()
         return key
       }),
+    setFolderIcon: (id, icon) =>
+      run(async () => {
+        if (!id || !dirs.has(id)) throw new Error('Folder no longer exists.')
+        const icons = readIconMap()
+        if (icon) icons[id] = icon
+        else delete icons[id]
+        writeIconMap(icons)
+        publish()
+      }),
     removeFolder: (id) =>
       run(async () => {
         const dir = folder(id)
         for await (const _ of dir.keys()) throw new Error('Only empty local folders can be deleted.')
         await folder(id.slice(0, Math.max(0, id.lastIndexOf('/')))).removeEntry(dir.name)
         dirs.delete(id)
+        const icons = readIconMap()
+        if (icons[id]) {
+          delete icons[id]
+          writeIconMap(icons)
+        }
         publish()
       }),
   }

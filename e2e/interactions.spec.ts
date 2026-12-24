@@ -205,6 +205,56 @@ test('focus mode toggles Raasta obsidian preset without losing edits and persist
   await expect(page.locator('.rst-editor').first()).not.toHaveClass(/rst-preset-obsidian/)
 })
 
+test('folder icon picker supports searching Lucide icons, Emoji, persistence, and reset', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await createFolder(page, 'Projects')
+  const folderBtn = page.getByRole('button', { name: 'Projects', exact: true })
+
+  // Pick a Lucide icon via search
+  await folderBtn.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Change icon' }).click()
+  const dialog = page.getByRole('dialog')
+  const search = dialog.getByLabel('Search icons and emoji…')
+  await search.fill('docker')
+  await dialog.getByRole('button', { name: 'Server', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(folderBtn.locator('.lucide-server')).toBeVisible()
+
+  // Persist across reload and rename
+  await page.reload()
+  await expect(
+    page.getByRole('button', { name: 'Projects', exact: true }).locator('.lucide-server'),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Projects', exact: true }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Rename' }).click()
+  await page.getByLabel('Folder name').fill('Infra')
+  await page.getByLabel('Folder name').press('Enter')
+  const infraBtn = page.getByRole('button', { name: 'Infra', exact: true })
+  await expect(infraBtn.locator('.lucide-server')).toBeVisible()
+
+  // Switch to Emoji tab, search, and pick an emoji
+  await infraBtn.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Change icon' }).click()
+  await dialog.getByRole('tab', { name: /Emoji/ }).click()
+  await search.fill('rocket')
+  await dialog.getByRole('button', { name: 'Rocket', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(infraBtn).toContainText('🚀')
+
+  // Persists across reload and resets to default folder icon
+  await page.reload()
+  const reloadedInfra = page.getByRole('button', { name: 'Infra', exact: true })
+  await expect(reloadedInfra).toContainText('🚀')
+  await reloadedInfra.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Change icon' }).click()
+  await dialog.getByRole('button', { name: 'Remove icon' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(reloadedInfra).not.toContainText('🚀')
+  await expect(reloadedInfra.locator('.lucide-folder, .lucide-folder-open')).toBeVisible()
+})
+
 test('drop Markdown files into a folder or the editor without replacing the open draft', async ({
   page,
 }) => {

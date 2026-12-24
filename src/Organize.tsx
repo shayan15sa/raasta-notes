@@ -1,7 +1,8 @@
 import { useT } from './i18n'
 import { folderPath } from './organization'
 import { useState } from 'react'
-import { Folder, X, Tag } from 'lucide-react'
+import { X, Tag } from 'lucide-react'
+import { FolderIcon } from './FolderIcon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -20,9 +21,10 @@ export interface Props {
 export function Metadata({ note, folders, tags, store, run }: Props & { note: Note }) {
   const t = useT()
   const [tag, setTag] = useState('')
+  const currentFolder = note.folderId ? folders.find((f) => f.id === note.folderId) : undefined
   return (
     <div className="flex max-h-[18vh] flex-wrap items-center gap-1.5 overflow-auto text-xs text-muted-foreground">
-      <Folder className="size-3.5 shrink-0" />
+      <FolderIcon icon={currentFolder?.icon} className="size-3.5 shrink-0" />
       <Select
         disabled={store.kind === 'file'}
         value={note.folderId || UNFILED}

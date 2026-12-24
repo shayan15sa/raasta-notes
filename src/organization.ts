@@ -4,6 +4,7 @@ export interface Folder {
   id: string
   parentId?: string
   name: string
+  icon?: string
 }
 export interface Scope {
   closed?: string[]
@@ -35,6 +36,7 @@ export interface OrganizationStore {
   kind?: 'browser' | 'directory' | 'file'
   saveFolder(name: string, id?: string, parentId?: string): Promise<string>
   removeFolder(id: string): Promise<void>
+  setFolderIcon?(id: string, icon?: string): Promise<void>
   move(noteId: string, folderId: string): Promise<string | void>
   tag(noteId: string, name: string, add: boolean): Promise<void>
 }

@@ -14,6 +14,15 @@ const faExplorer: Record<string, string> = {
   Delete: 'حذف',
   'Drop to move to root': 'برای انتقال به ریشه اینجا رها کنید',
   'No other folders': 'پوشه دیگری وجود ندارد',
+  'Change icon': 'تغییر نماد',
+  'Choose an icon or emoji for this folder.': 'یک نماد یا ایموجی برای این پوشه انتخاب کنید.',
+  'Search icons and emoji…': 'جست‌وجوی نماد و ایموجی…',
+  Icons: 'نمادها',
+  Emoji: 'ایموجی',
+  'No matching icons': 'نمادی یافت نشد',
+  'No matching emoji': 'ایموجی‌ای یافت نشد',
+  'Remove icon': 'حذف نماد',
+  'Use emoji': 'استفاده از ایموجی',
 }
 
 const identity = (english: string) => english
