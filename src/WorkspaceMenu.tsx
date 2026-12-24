@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CloudDialog } from './CloudDialog'
-import { Cloud, ChevronUp, FolderOpen, FileText, Database, RefreshCw, Smile, X, Plus } from 'lucide-react'
+import { Cloud, ChevronUp, FolderOpen, FileText, Database, RefreshCw, Smile, X, Plus, UserRound } from 'lucide-react'
 import {
   home,
   bookmarks,
@@ -31,14 +31,14 @@ export function WorkspaceMenu({
   action,
 }: {
   current: Bookmark
-  activate: (item: Bookmark) => Promise<void>
+  activate: (item: Bookmark) => Promise<boolean>
   refresh: () => Promise<void>
   action?: ReactNode
 }) {
   const t = useT()
   const et = useExplorerT()
   const entries = useLiveQuery(() => bookmarks.toArray()) ?? []
-  const [cloudOpen, setCloudOpen] = useState(false)
+  const [cloudMode, setCloudMode] = useState<'key' | 'account' | null>(null)
   const [expanded, toggle] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -67,13 +67,12 @@ export function WorkspaceMenu({
     toggle(false)
     setIconTarget({ ...item, name: labelFor(item), icon: iconFor(item) })
   }
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<boolean | void>) {
     if (busy) return
     setBusy(true)
     setError('')
     try {
-      await action()
-      toggle(false)
+      if ((await action()) !== false) toggle(false)
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError'))
         setError(e instanceof Error ? t(e.message) : t('Could not complete the action.'))
@@ -238,11 +237,15 @@ export function WorkspaceMenu({
             {t('New browser workspace')}
           </Button>
           {!current.cloud && (
-            <Button variant="ghost" size="sm" className={row} onClick={() => setCloudOpen(true)}>
+            <Button variant="ghost" size="sm" className={row} onClick={() => setCloudMode('key')}>
               <Cloud />
               {t('Open cloud workspace')}
             </Button>
           )}
+          <Button variant="ghost" size="sm" className={row} onClick={() => setCloudMode('account')}>
+            <UserRound />
+            {t('Cloud account')}
+          </Button>
           {typeof window.showDirectoryPicker === 'function' ? (
             <>
               <Button
@@ -287,7 +290,14 @@ export function WorkspaceMenu({
           )}
         </fieldset>
       </CollapsibleContent>
-      {cloudOpen && <CloudDialog close={() => setCloudOpen(false)} activate={activate} />}
+      {cloudMode && (
+        <CloudDialog
+          mode={cloudMode}
+          current={current}
+          close={() => setCloudMode(null)}
+          activate={activate}
+        />
+      )}
       <IconPickerDialog
         target={iconTarget}
         description={et('Choose an icon or emoji for this workspace.')}

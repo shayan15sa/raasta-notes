@@ -1,6 +1,6 @@
 # Raasta Notes
 
-[Open Raasta Notes](https://shayan15sa.github.io/raasta-notes/) · Notes stay in your browser or selected local workspace. GitHub Pages serves the app and does not sync your notes.
+[Open Raasta Notes](https://shayan15sa.github.io/raasta-notes/) · Notes stay local by default. Cloud workspaces sync through a separate Raasta Cloud server.
 
 Local Markdown notes built with Vite, React, TypeScript and the published
 `@raasta/react@0.9.1` package. Changes in a sibling Raasta checkout will
@@ -46,27 +46,39 @@ docker run --rm -p 8080:80 raasta-notes
 Open http://localhost:8080 or put the container behind an HTTPS reverse proxy
 at the root of a dedicated origin. Nginx serves static assets only. Cloud sync uses the separate Raasta Cloud service.
 
-## Cloud workspace preview
+## Cloud workspaces
 
-Start Raasta Cloud and choose **Workspaces → Open cloud workspace**.
-Use `ws://localhost:1234` for the local Compose setup or a trusted
-`wss://` endpoint. Enter the server's SYNC_KEY. The first connection
-requires network access. Reopen with the same address and key after
-reload, even offline. The key stays in memory during the session.
+Choose **Workspaces → Cloud account → Create account** and use
+`ws://localhost:1234` for the local Compose setup or a trusted `wss://`
+server. Register, create a workspace and select it. Sign into the same
+account on another device to open it. The original shared-key workspace
+is still available through **Open cloud workspace**.
 
-This opens a separate workspace. Existing browser and disk notes stay
-local. Import Markdown into Cloud to share it. Every device with the key
-can edit and permanently delete every cloud note. An unencrypted copy
-stays in IndexedDB. Use a trusted browser profile.
+Browser and local folder notes stay separate. Import Markdown into a
+cloud workspace to copy it. Titles, Markdown, folders and tags sync.
+Pins and preferences stay local. Remote edits may reposition the caret.
 
-Titles, Markdown, folders and tags sync. Pins and preferences stay local.
-The editor transmits incremental text changes. Remote edits may reposition
-the caret. Concurrent formatting changes may require manual cleanup.
-There are no live cursors or per-note share links in this iteration.
+Account sessions and the workspace list stay in this tab across reloads.
+Open a workspace online once to cache it. You can reopen it offline from
+the same tab and edits merge on reconnect. After logout, sign back in to
+resume any pending edits. An unencrypted copy remains in IndexedDB. Use a
+trusted browser profile.
 
-For the optional two-device Playwright test, build Notes and run
-`pnpm e2e cloud` with TEST_SYNC_URL and TEST_SYNC_KEY exported for a
-disposable Raasta Cloud instance. The test writes notes to that instance.
+### Publishing a note
+
+In a private workspace choose **Share notes → Publish snapshot**. Copy
+the link to open the read-only page without an account. It contains only
+the published title, Markdown and publication time. Images display their
+alt text. Changes remain private until you republish to the same link.
+Deleting a note leaves its published copy in place. Use **Revoke link**
+to stop future reads. Republishing after revocation creates a new URL.
+Recipients need network access to both Notes and Cloud. A localhost link
+can only be tested on that computer.
+
+For Playwright integration tests, build Notes and run
+`pnpm e2e accounts cloud` with TEST_SYNC_URL and TEST_SYNC_KEY exported
+for a disposable Raasta Cloud instance. These tests write accounts, notes
+and published snapshots.
 
 ## Organizing and reading
 

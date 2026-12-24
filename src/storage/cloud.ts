@@ -9,17 +9,25 @@ import type { Snapshot, Store } from './store'
 export interface CloudConnection {
   url: string
   key: string
+  workspaceId?: string
+  userId?: string
 }
 
 // Separate caches even for two different keys on the same host. Never put
 // the key in the URL, bookmark registry or IndexedDB database name.
-export async function cloudId({ url, key }: CloudConnection) {
-  const bytes = new TextEncoder().encode(JSON.stringify([url, key]))
+export async function cloudId({ url, key, userId, workspaceId }: CloudConnection) {
+  // A renewed session must reopen the same offline edits. Preserve the v1
+  // cache identity exactly for shared-key workspaces.
+  const identity = workspaceId ? [new URL(url).origin, userId, workspaceId] : [url, key]
+  const bytes = new TextEncoder().encode(JSON.stringify(identity))
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
   return 'cloud-' + Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-export async function connectCloud(id: string, { url, key }: CloudConnection): Promise<Store> {
+export async function connectCloud(
+  id: string,
+  { url, key, workspaceId }: CloudConnection,
+): Promise<Store> {
   const doc = new Y.Doc()
   const cache = new IndexeddbPersistence(id, doc)
   await cache.whenSynced
@@ -35,7 +43,7 @@ export async function connectCloud(id: string, { url, key }: CloudConnection): P
   const ready = Promise.withResolvers<void>()
   const provider = new HocuspocusProvider({
     url,
-    name: 'workspace',
+    name: workspaceId ? 'workspace:' + workspaceId : 'workspace',
     document: doc,
     token: key,
     onSynced({ state }) {
@@ -46,7 +54,12 @@ export async function connectCloud(id: string, { url, key }: CloudConnection): P
     onUnsyncedChanges({ number }) {
       if (provider.synced) status(number ? 'Syncing…' : 'Connected')
     },
-    onClose: () => status('Offline'),
+    onClose({ event }) {
+      if (workspaceId && event.reason === 'Session expired') {
+        status('Access denied')
+        provider.disconnect()
+      } else status('Offline')
+    },
     onAuthenticationFailed() {
       status('Access denied')
       provider.disconnect()

@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from 'react'
 import { hasInternalDragType } from './explorer-dnd'
+import { ShareDialog } from './ShareDialog'
 import { WorkspaceMenu } from './WorkspaceMenu'
 import { home, connect, type Bookmark } from './storage/registry'
 import type { Store, Snapshot } from './storage/store'
@@ -132,12 +133,17 @@ export function App() {
   const [note, select] = useState<Note>()
   const [error, setError] = useState(false)
 
-  const [session, setSession] = useState<{ item: Bookmark; store: Store; initial: Snapshot }>()
+  const [session, setSession] = useState<{
+    item: Bookmark
+    store: Store
+    initial: Snapshot
+    instance: number
+  }>()
   async function activate(item: Bookmark) {
     const store = await connect(item)
     const initial = await store.refresh()
     const first = initial.notes[0] ?? (store.kind === 'browser' ? await store.create() : emptyNote)
-    setSession({ item, store, initial })
+    setSession((prev) => ({ item, store, initial, instance: (prev?.instance ?? 0) + 1 }))
     filter(emptyScope)
     read(false)
     select(first)
@@ -161,7 +167,7 @@ export function App() {
   return (
     <>
       <Workspace
-        key={session.item.id}
+        key={session.instance}
         {...session}
         activate={activate}
         {...{ scope, filter, reading, read, focusMode, setFocusMode, open, toggle, isMobile }}
@@ -526,14 +532,15 @@ function Workspace({
         </Tooltip>
       }
       activate={async (next) => {
-        if (switchingRef.current) return
+        if (switchingRef.current) return false
         switchingRef.current = true
         setSwitching(true)
         try {
           if (draftRef.current && !(await draftRef.current.flush())) {
-            if (!confirm(t('Unsaved edits. Discard and switch workspaces?'))) return
+            if (!confirm(t('Unsaved edits. Discard and switch workspaces?'))) return false
           }
           await activate(next)
+          return true
         } finally {
           switchingRef.current = false
           setSwitching(false)
@@ -773,6 +780,13 @@ function Workspace({
             <TooltipContent side="bottom">{w('Quick switch (Ctrl/⌘ K)')}</TooltipContent>
           </Tooltip>
 
+          {item.cloud?.workspaceId && (
+            <ShareDialog
+              cloud={item.cloud}
+              note={note.id && headerStatus !== 'conflict' ? current : null}
+            />
+          )}
+
           {update && (
             <Button
               variant="ghost"
@@ -911,7 +925,14 @@ function Workspace({
               </AlertDialogPrimitive.Title>
               <AlertDialogPrimitive.Description className="text-[13px] leading-[1.55] text-muted-foreground">
                 {cloud ? (
-                  <>{t('Delete on all devices?')} <bdi>{deleteTargetTitle}</bdi></>
+                  <>
+                    {t('Delete on all devices?')} <bdi>{deleteTargetTitle}</bdi>
+                    {item.cloud?.workspaceId && (
+                      <span className="mt-2 block">
+                        {t('Published snapshots stay accessible until you revoke their links in Share notes.')}
+                      </span>
+                    )}
+                  </>
                 ) : local ? (
                   t('Move this file to .raasta-trash?')
                 ) : pendingDelete && pendingDelete.id !== note.id ? (

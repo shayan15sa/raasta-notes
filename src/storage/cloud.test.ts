@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import * as Y from 'yjs'
-import { workspace } from './cloud'
+import { cloudId, workspace } from './cloud'
 
 test('converges after independent edits and rejects stale editor snapshots', async () => {
   const a = new Y.Doc()
@@ -38,4 +38,17 @@ test('folders and notes move, promote and delete across replicas', async () => {
   await right.remove(note)
   Y.applyUpdate(a, Y.encodeStateAsUpdate(b))
   expect(await left.get(note.id)).toBeUndefined()
+})
+
+test('account caches survive token rotation and stay scoped to the user, workspace and server', async () => {
+  const account = { url: 'wss://one.example', key: 'token1', userId: 'owner', workspaceId: 'one' }
+  const id = await cloudId(account)
+  expect(await cloudId({ ...account, key: 'token2' })).toBe(id)
+  for (const change of [
+    { url: 'wss://two.example' },
+    { userId: 'another' },
+    { workspaceId: 'two' },
+  ])
+    expect(await cloudId({ ...account, ...change })).not.toBe(id)
+  expect(await cloudId({ url: account.url, key: account.key })).not.toBe(id)
 })
