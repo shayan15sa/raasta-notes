@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/context-menu'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 export function WorkspaceMenu({
   current,
@@ -88,25 +89,33 @@ export function WorkspaceMenu({
       <div className="flex items-center gap-1">
         <ContextMenu>
           <ContextMenuTrigger asChild>
-            <CollapsibleTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="group h-9 min-w-0 flex-1 justify-start gap-2 rounded-md px-2 text-[13px] text-sidebar-foreground hover:bg-accent data-[state=open]:bg-accent has-[>svg]:px-2"
-                aria-label={t('Workspaces')}
-                title={t('Workspaces')}
-              >
-                <span className="grid size-6 shrink-0 place-items-center rounded-md bg-accent-soft text-primary [&_svg]:size-3.5">
-                  <FolderIcon
-                    icon={iconFor(current)}
-                    fallback={fallbackFor(current, 'size-3.5 shrink-0 stroke-[1.7]')}
-                    className="size-3.5"
-                  />
-                </span>
-                <span className="flex-1 truncate text-start">{labelFor(current)}</span>
-                <ChevronUp className="size-3.5 text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180 motion-reduce:transition-none" />
-              </Button>
-            </CollapsibleTrigger>
+            <div className="flex min-w-0 flex-1">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex min-w-0 flex-1">
+                    <CollapsibleTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="group h-9 min-w-0 flex-1 justify-start gap-2 rounded-md px-2 text-[13px] text-sidebar-foreground hover:bg-accent data-[state=open]:bg-accent has-[>svg]:px-2"
+                        aria-label={t('Workspaces')}
+                      >
+                        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-accent-soft text-primary [&_svg]:size-3.5">
+                          <FolderIcon
+                            icon={iconFor(current)}
+                            fallback={fallbackFor(current, 'size-3.5 shrink-0 stroke-[1.7]')}
+                            className="size-3.5"
+                          />
+                        </span>
+                        <span className="flex-1 truncate text-start">{labelFor(current)}</span>
+                        <ChevronUp className="size-3.5 text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180 motion-reduce:transition-none" />
+                      </Button>
+                    </CollapsibleTrigger>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="top">{t('Workspaces')}</TooltipContent>
+              </Tooltip>
+            </div>
           </ContextMenuTrigger>
           <ContextMenuContent>
             <ContextMenuItem onSelect={() => openIconPicker(current)}>
@@ -122,16 +131,20 @@ export function WorkspaceMenu({
           />
         )}
         {current.handle && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t('Refresh from disk')}
-            title={t('Refresh from disk')}
-            onClick={() => run(refresh)}
-            className="h-9 w-9 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4 [&_svg]:stroke-[1.7]"
-          >
-            <RefreshCw />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t('Refresh from disk')}
+                onClick={() => run(refresh)}
+                className="h-9 w-9 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4 [&_svg]:stroke-[1.7]"
+              >
+                <RefreshCw />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">{t('Refresh from disk')}</TooltipContent>
+          </Tooltip>
         )}
         {action}
       </div>
@@ -162,27 +175,35 @@ export function WorkspaceMenu({
                     />
                     <span className="truncate">{labelFor(item)}</span>
                   </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    title={et('Change icon')}
-                    aria-label={`${et('Change icon')} ${labelFor(item)}`}
-                    onClick={() => openIconPicker(item)}
-                    className="h-7 w-7 shrink-0 rounded-[5px] text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
-                  >
-                    <Smile />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`${et('Change icon')} ${labelFor(item)}`}
+                        onClick={() => openIconPicker(item)}
+                        className="h-7 w-7 shrink-0 rounded-[5px] text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
+                      >
+                        <Smile />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top">{et('Change icon')}</TooltipContent>
+                  </Tooltip>
                   {item.handle && (
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      title={t('Forget access')}
-                      aria-label={t('Forget access') + ' ' + item.name}
-                      onClick={() => bookmarks.delete(item.id)}
-                      className="h-7 w-7 shrink-0 rounded-[5px] text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
-                    >
-                      <X />
-                    </Button>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={t('Forget access') + ' ' + item.name}
+                          onClick={() => bookmarks.delete(item.id)}
+                          className="h-7 w-7 shrink-0 rounded-[5px] text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
+                        >
+                          <X />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="top">{t('Forget access')}</TooltipContent>
+                    </Tooltip>
                   )}
                 </div>
               </ContextMenuTrigger>

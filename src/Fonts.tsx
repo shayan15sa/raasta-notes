@@ -15,6 +15,7 @@ import { Check, RotateCcw, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import styles from './Fonts.module.css'
 
 type Lang = 'en' | 'fa'
@@ -346,17 +347,21 @@ export function useFonts(lang: Lang): { family: string; panel: ReactNode } {
                 >
                   {scriptCopy.label}
                 </Label>
-                <Badge
-                  variant="outline"
-                  title={badgeText}
-                  className={
-                    rec
-                      ? 'inline-flex max-w-[165px] shrink-0 items-center truncate rounded-full border border-solid border-[color-mix(in_srgb,var(--green)_35%,var(--line))] bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-primary'
-                      : 'inline-flex max-w-[165px] shrink-0 items-center truncate rounded-full border border-solid border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground'
-                  }
-                >
-                  <span className="truncate">{badgeText}</span>
-                </Badge>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge
+                      variant="outline"
+                      className={
+                        rec
+                          ? 'inline-flex max-w-[165px] shrink-0 items-center truncate rounded-full border border-solid border-[color-mix(in_srgb,var(--green)_35%,var(--line))] bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-primary'
+                          : 'inline-flex max-w-[165px] shrink-0 items-center truncate rounded-full border border-solid border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground'
+                      }
+                    >
+                      <span className="truncate">{badgeText}</span>
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">{badgeText}</TooltipContent>
+                </Tooltip>
               </div>
 
               <form className="flex items-center gap-2" onSubmit={onSubmit}>

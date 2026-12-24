@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { useExplorerT } from './explorer-labels'
 import {
@@ -179,17 +180,20 @@ export function IconPickerDialog({
                     const active =
                       parsedCurrent?.kind === 'lucide' && parsedCurrent.id === entry.id
                     return (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        title={entry.label}
-                        aria-label={entry.label}
-                        aria-pressed={active}
-                        onClick={() => onSelect(formatLucideIcon(entry.id))}
-                        className={iconBtnClass(active)}
-                      >
-                        <Icon aria-hidden="true" className="size-[18px] stroke-[1.7]" />
-                      </button>
+                      <Tooltip key={entry.id}>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={entry.label}
+                            aria-pressed={active}
+                            onClick={() => onSelect(formatLucideIcon(entry.id))}
+                            className={iconBtnClass(active)}
+                          >
+                            <Icon aria-hidden="true" className="size-[18px] stroke-[1.7]" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top">{entry.label}</TooltipContent>
+                      </Tooltip>
                     )
                   })}
                 </div>
@@ -223,17 +227,20 @@ export function IconPickerDialog({
                     const active =
                       parsedCurrent?.kind === 'emoji' && parsedCurrent.value === entry.value
                     return (
-                      <button
-                        key={entry.value}
-                        type="button"
-                        title={entry.label}
-                        aria-label={entry.label}
-                        aria-pressed={active}
-                        onClick={() => onSelect(formatEmojiIcon(entry.value))}
-                        className={cn(iconBtnClass(active), 'text-[18px] leading-none')}
-                      >
-                        <span aria-hidden="true">{entry.value}</span>
-                      </button>
+                      <Tooltip key={entry.value}>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={entry.label}
+                            aria-pressed={active}
+                            onClick={() => onSelect(formatEmojiIcon(entry.value))}
+                            className={cn(iconBtnClass(active), 'text-[18px] leading-none')}
+                          >
+                            <span aria-hidden="true">{entry.value}</span>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top">{entry.label}</TooltipContent>
+                      </Tooltip>
                     )
                   })}
                 </div>

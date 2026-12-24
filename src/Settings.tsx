@@ -23,6 +23,7 @@ import {
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { LanguageContext, type Language, useT } from './i18n'
 import { useTheme } from './Themes'
 import { useFonts } from './Fonts'
@@ -117,6 +118,7 @@ function Appearance({ children, setLang }: { children: ReactNode; setLang: (v: L
 
   return (
     <Direction.Provider dir={dir}>
+      <TooltipProvider delayDuration={350} skipDelayDuration={120}>
       <Preferences.Provider value={preferences}>
         {children}
         <Dialog open={open} onOpenChange={setOpen}>
@@ -219,6 +221,7 @@ function Appearance({ children, setLang }: { children: ReactNode; setLang: (v: L
           </DialogContent>
         </Dialog>
       </Preferences.Provider>
+      </TooltipProvider>
     </Direction.Provider>
   )
 }

@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -674,50 +675,62 @@ export function Explorer({
                         </div>
                       ) : (
                         <>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            title={f.name}
-                            aria-expanded={expanded}
-                            onClick={() => {
-                              const next = new Set(scope.closed)
-                              if (expanded) next.add(f.id)
-                              else next.delete(f.id)
-                              filter({
-                                ...scope,
-                                query: '',
-                                tag: undefined,
-                                folder: f.id,
-                                closed: [...next],
-                              })
-                            }}
-                            className="h-auto min-w-0 flex-1 justify-start gap-[7px] rounded-[5px] border-0 bg-transparent px-[7px] py-[5px] text-start text-[13px] font-normal text-inherit hover:bg-transparent hover:text-inherit max-[721px]:min-h-[34px] [&_svg]:stroke-[1.7]"
-                          >
-                            <ChevronRight className={`${s.chevron} shrink-0`} />
-                            <FolderIcon icon={f.icon} expanded={expanded} className="size-4" />
-                            <span dir="auto" className="overflow-hidden text-ellipsis whitespace-nowrap">
-                              {f.name}
-                            </span>
-                          </Button>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-expanded={expanded}
+                                onClick={() => {
+                                  const next = new Set(scope.closed)
+                                  if (expanded) next.add(f.id)
+                                  else next.delete(f.id)
+                                  filter({
+                                    ...scope,
+                                    query: '',
+                                    tag: undefined,
+                                    folder: f.id,
+                                    closed: [...next],
+                                  })
+                                }}
+                                className="h-auto min-w-0 flex-1 justify-start gap-[7px] rounded-[5px] border-0 bg-transparent px-[7px] py-[5px] text-start text-[13px] font-normal text-inherit hover:bg-transparent hover:text-inherit max-[721px]:min-h-[34px] [&_svg]:stroke-[1.7]"
+                              >
+                                <ChevronRight className={`${s.chevron} shrink-0`} />
+                                <FolderIcon icon={f.icon} expanded={expanded} className="size-4" />
+                                <span dir="auto" className="overflow-hidden text-ellipsis whitespace-nowrap">
+                                  {f.name}
+                                </span>
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top">
+                              <bdi>{f.name}</bdi>
+                            </TooltipContent>
+                          </Tooltip>
                           <div className={`${s.actions} shrink-0 items-center`}>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`${t('New note in')} ${f.name}`}
-                              title={`${t('New note in')} ${f.name}`}
-                              draggable={false}
-                              onDragStart={(e) => {
-                                e.preventDefault()
-                                e.stopPropagation()
-                              }}
-                              onClick={() => {
-                                expandFolderIfClosed(f.id)
-                                newNote(f.id)
-                              }}
-                              className={actionBtn}
-                            >
-                              <Plus />
-                            </Button>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`${t('New note in')} ${f.name}`}
+                                  draggable={false}
+                                  onDragStart={(e) => {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                  }}
+                                  onClick={() => {
+                                    expandFolderIfClosed(f.id)
+                                    newNote(f.id)
+                                  }}
+                                  className={actionBtn}
+                                >
+                                  <Plus />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top">
+                                {t('New note in')} <bdi>{f.name}</bdi>
+                              </TooltipContent>
+                            </Tooltip>
                             <DropdownMenu
                               onOpenChange={(open) =>
                                 setOpenMenuKey((prev) =>
@@ -925,30 +938,40 @@ export function Explorer({
                         : 'border-border/80 bg-background/70 text-foreground hover:border-border hover:bg-accent'
                     }`}
                   >
-                    <button
-                      type="button"
-                      title={noteTitle}
-                      aria-current={isCurrent ? 'page' : undefined}
-                      onClick={() => openNote(n)}
-                      className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-start text-[12px] font-medium text-inherit outline-none"
-                    >
-                      <FileText aria-hidden="true" className="size-3.5 shrink-0 opacity-80 stroke-[1.7]" />
-                      <span dir="auto" className="min-w-0 flex-1 truncate">
-                        {noteTitle}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`${et('Unpin')} ${noteTitle}`}
-                      title={et('Unpin')}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleTogglePin(n.id)
-                      }}
-                      className="me-1 hidden h-5 w-5 shrink-0 place-items-center rounded border-0 bg-transparent p-0 text-muted-foreground hover:bg-background/70 hover:text-foreground focus-visible:grid group-hover:grid max-[721px]:grid"
-                    >
-                      <X aria-hidden="true" className="size-3 stroke-[1.8]" />
-                    </button>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-current={isCurrent ? 'page' : undefined}
+                          onClick={() => openNote(n)}
+                          className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-start text-[12px] font-medium text-inherit outline-none"
+                        >
+                          <FileText aria-hidden="true" className="size-3.5 shrink-0 opacity-80 stroke-[1.7]" />
+                          <span dir="auto" className="min-w-0 flex-1 truncate">
+                            {noteTitle}
+                          </span>
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        <bdi>{noteTitle}</bdi>
+                      </TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={`${et('Unpin')} ${noteTitle}`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleTogglePin(n.id)
+                          }}
+                          className="me-1 hidden h-5 w-5 shrink-0 place-items-center rounded border-0 bg-transparent p-0 text-muted-foreground hover:bg-background/70 hover:text-foreground focus-visible:grid group-hover:grid max-[721px]:grid"
+                        >
+                          <X aria-hidden="true" className="size-3 stroke-[1.8]" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="top">{et('Unpin')}</TooltipContent>
+                    </Tooltip>
                   </div>
                 </ContextMenuTrigger>
                 <ContextMenuContent onCloseAutoFocus={handleMenuCloseAutoFocus}>
@@ -971,27 +994,35 @@ export function Explorer({
         >
           {showRootHint ? et('Drop to move to root') : t('Files')}
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled={store.kind === 'file'}
-          aria-label={t('New folder')}
-          title={t('New folder')}
-          onClick={() => openFolderEditor({ id: '', name: '', parentId: '' })}
-          className={toolBtn}
-        >
-          <FolderPlus />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t(closed.size ? 'Expand all' : 'Collapse all')}
-          title={t(closed.size ? 'Expand all' : 'Collapse all')}
-          onClick={() => filter({ query: '', closed: closed.size ? [] : folders.map((f) => f.id) })}
-          className={toolBtn}
-        >
-          {closed.size ? <ChevronsUpDown /> : <ChevronsDownUp />}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={store.kind === 'file'}
+              aria-label={t('New folder')}
+              onClick={() => openFolderEditor({ id: '', name: '', parentId: '' })}
+              className={toolBtn}
+            >
+              <FolderPlus />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top">{t('New folder')}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t(closed.size ? 'Expand all' : 'Collapse all')}
+              onClick={() => filter({ query: '', closed: closed.size ? [] : folders.map((f) => f.id) })}
+              className={toolBtn}
+            >
+              {closed.size ? <ChevronsUpDown /> : <ChevronsDownUp />}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top">{t(closed.size ? 'Expand all' : 'Collapse all')}</TooltipContent>
+        </Tooltip>
       </div>
       <ScrollArea
         className="min-h-[100px] flex-1"

@@ -3,6 +3,7 @@ import { Check, Monitor, Moon, Pencil, Plus, Sun, Trash2, X } from 'lucide-react
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import styles from './Themes.module.css'
 
 export type ThemeLang = 'en' | 'fa'
@@ -721,28 +722,36 @@ export function useTheme(lang: ThemeLang = 'en'): {
                       {item.name}
                     </button>
                     <span className="inline-flex shrink-0 items-center gap-0.5">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t.edit}
-                        title={t.edit}
-                        onClick={() => startEdit(item)}
-                        className="size-6 rounded border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
-                      >
-                        <Pencil className="size-3" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t.del}
-                        title={t.del}
-                        onClick={() => deleteCustom(item.id)}
-                        className={`size-6 rounded border-0 bg-transparent text-muted-foreground hover:bg-accent ${styles.dangerHover}`}
-                      >
-                        <Trash2 className="size-3" aria-hidden="true" />
-                      </Button>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t.edit}
+                            onClick={() => startEdit(item)}
+                            className="size-6 rounded border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
+                          >
+                            <Pencil className="size-3" aria-hidden="true" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top">{t.edit}</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t.del}
+                            onClick={() => deleteCustom(item.id)}
+                            className={`size-6 rounded border-0 bg-transparent text-muted-foreground hover:bg-accent ${styles.dangerHover}`}
+                          >
+                            <Trash2 className="size-3" aria-hidden="true" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top">{t.del}</TooltipContent>
+                      </Tooltip>
                     </span>
                   </div>
                 </div>
@@ -776,38 +785,46 @@ export function useTheme(lang: ThemeLang = 'en'): {
                 aria-label={t.appearance}
                 className="inline-flex shrink-0 gap-0.5 rounded-md border border-solid border-border bg-background p-0.5"
               >
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-pressed={editor.base === 'light'}
-                  aria-label={t.light}
-                  title={t.light}
-                  onClick={() => setEditor((prev) => (prev ? { ...prev, base: 'light' } : prev))}
-                  className={
-                    editor.base === 'light'
-                      ? 'size-7 rounded-[4px] border-0 bg-accent-soft text-primary hover:bg-accent-soft hover:text-primary'
-                      : 'size-7 rounded-[4px] border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
-                  }
-                >
-                  <Sun className="size-3.5" aria-hidden="true" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-pressed={editor.base === 'dark'}
-                  aria-label={t.dark}
-                  title={t.dark}
-                  onClick={() => setEditor((prev) => (prev ? { ...prev, base: 'dark' } : prev))}
-                  className={
-                    editor.base === 'dark'
-                      ? 'size-7 rounded-[4px] border-0 bg-accent-soft text-primary hover:bg-accent-soft hover:text-primary'
-                      : 'size-7 rounded-[4px] border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
-                  }
-                >
-                  <Moon className="size-3.5" aria-hidden="true" />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-pressed={editor.base === 'light'}
+                      aria-label={t.light}
+                      onClick={() => setEditor((prev) => (prev ? { ...prev, base: 'light' } : prev))}
+                      className={
+                        editor.base === 'light'
+                          ? 'size-7 rounded-[4px] border-0 bg-accent-soft text-primary hover:bg-accent-soft hover:text-primary'
+                          : 'size-7 rounded-[4px] border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
+                      }
+                    >
+                      <Sun className="size-3.5" aria-hidden="true" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">{t.light}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-pressed={editor.base === 'dark'}
+                      aria-label={t.dark}
+                      onClick={() => setEditor((prev) => (prev ? { ...prev, base: 'dark' } : prev))}
+                      className={
+                        editor.base === 'dark'
+                          ? 'size-7 rounded-[4px] border-0 bg-accent-soft text-primary hover:bg-accent-soft hover:text-primary'
+                          : 'size-7 rounded-[4px] border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
+                      }
+                    >
+                      <Moon className="size-3.5" aria-hidden="true" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">{t.dark}</TooltipContent>
+                </Tooltip>
               </div>
             </div>
 
