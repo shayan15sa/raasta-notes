@@ -11,6 +11,7 @@ import {
   Download,
   FileText,
   FileUp,
+  Focus,
   PanelLeft,
   Pencil,
   Plus,
@@ -55,8 +56,17 @@ import side from './Sidebar.module.css'
 import styles from './App.module.css'
 
 const shortcutModifier = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
+const FOCUS_MODE_KEY = 'raasta-notes:focus-mode'
 const MOBILE_QUERY = '(max-width: 720px)'
 const isNarrow = () => window.matchMedia(MOBILE_QUERY).matches
+
+function readFocusMode() {
+  try {
+    return window.localStorage.getItem(FOCUS_MODE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 const topBtn =
   'h-[30px] min-w-[30px] gap-1.5 rounded-md border-0 bg-transparent px-[7px] text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-[15px] [&_svg]:stroke-[1.75]'
@@ -82,8 +92,18 @@ export function App() {
   } = useRegisterSW()
   const [scope, filter] = useState(emptyScope)
   const [reading, read] = useState(false)
+  const [focusMode, setFocusMode] = useState(readFocusMode)
   const [isMobile, setIsMobile] = useState(() => isNarrow())
   const [open, toggle] = useState(() => !isNarrow())
+
+  useEffect(() => {
+    try {
+      if (focusMode) window.localStorage.setItem(FOCUS_MODE_KEY, '1')
+      else window.localStorage.removeItem(FOCUS_MODE_KEY)
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
+  }, [focusMode])
 
   useEffect(() => {
     const mobile = window.matchMedia(MOBILE_QUERY)
@@ -122,7 +142,7 @@ export function App() {
   return (
     <TooltipProvider delayDuration={350} skipDelayDuration={120}>
       <Workspace
-        {...{ scope, filter, reading, read, open, toggle, isMobile }}
+        {...{ scope, filter, reading, read, focusMode, setFocusMode, open, toggle, isMobile }}
         note={note}
         select={select}
         update={update ? () => updateServiceWorker(true) : undefined}
@@ -140,6 +160,8 @@ function Workspace({
   filter,
   reading,
   read,
+  focusMode,
+  setFocusMode,
   open,
   toggle,
   isMobile,
@@ -148,6 +170,8 @@ function Workspace({
   filter: (s: Scope) => void
   reading: boolean
   read: (v: boolean) => void
+  focusMode: boolean
+  setFocusMode: (v: boolean) => void
   open: boolean
   toggle: (v: boolean) => void
   isMobile: boolean
@@ -458,6 +482,29 @@ function Workspace({
               <Button
                 variant="ghost"
                 size="sm"
+                aria-label={w('Focus mode')}
+                aria-pressed={focusMode}
+                onClick={() => {
+                  const next = !focusMode
+                  setFocusMode(next)
+                  if (next && reading) read(false)
+                }}
+                className={`${topBtn} ${
+                  focusMode ? 'bg-accent-soft text-primary hover:bg-accent-soft hover:text-primary' : ''
+                }`}
+              >
+                <Focus aria-hidden="true" />
+                <b className="font-medium max-[721px]:hidden">{w('Focus')}</b>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">{w('Toggle focus mode')}</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
                 aria-label={w('Quick switch')}
                 onClick={() => setCommandOpen(true)}
                 className={`${topBtn} max-[721px]:w-[30px] max-[721px]:px-0`}
@@ -537,6 +584,7 @@ function Workspace({
           current={current}
           controls={controls}
           reading={reading}
+          focusMode={focusMode}
           switching={switching}
           draftRef={draftRef}
           onDraftMeta={onDraftMeta}
@@ -551,9 +599,15 @@ function Workspace({
         folders={folderList}
         activeId={note.id}
         reading={reading}
+        focusMode={focusMode}
         onSelectNote={handleOpenNote}
         onNewNote={() => void change(() => add())}
         onToggleReading={() => read(!reading)}
+        onToggleFocus={() => {
+          const next = !focusMode
+          setFocusMode(next)
+          if (next && reading) read(false)
+        }}
         onToggleSidebar={() => toggle(!open)}
         onExport={handleExport}
         onOpenSettings={handleOpenSettings}
@@ -748,6 +802,7 @@ function DocumentSurface({
   current,
   controls,
   reading,
+  focusMode,
   switching,
   draftRef,
   onDraftMeta,
@@ -761,6 +816,7 @@ function DocumentSurface({
     run: (action: () => Promise<void>) => Promise<void>
   }
   reading: boolean
+  focusMode: boolean
   switching: boolean
   draftRef: RefObject<UseDraftResult | null>
   onDraftMeta: (meta: DraftMeta) => void
@@ -809,8 +865,13 @@ function DocumentSurface({
         uiDir={dir}
         contentLanguage={lang === 'fa' ? 'fa-IR' : 'en'}
         format="md"
+        preset={focusMode ? 'obsidian' : 'cms'}
         mode="wysiwyg"
-        chrome={{ toolbar: 'compact', statusBar: false, modeSwitcher: true }}
+        chrome={
+          focusMode
+            ? { toolbar: 'none', statusBar: false, modeSwitcher: false, blockHandles: true }
+            : { toolbar: 'compact', statusBar: false, modeSwitcher: true, blockHandles: false }
+        }
         layout={{ height: '100%', minHeight: '0' }}
         defaultValue={note.content}
         onChange={draft.setContent}
@@ -829,9 +890,11 @@ function QuickSwitchCommand({
   folders,
   activeId,
   reading,
+  focusMode,
   onSelectNote,
   onNewNote,
   onToggleReading,
+  onToggleFocus,
   onToggleSidebar,
   onExport,
   onOpenSettings,
@@ -843,9 +906,11 @@ function QuickSwitchCommand({
   folders: Folder[]
   activeId: string
   reading: boolean
+  focusMode: boolean
   onSelectNote: (note: Note) => void
   onNewNote: () => void
   onToggleReading: () => void
+  onToggleFocus: () => void
   onToggleSidebar: () => void
   onExport: () => void
   onOpenSettings: () => void
@@ -905,6 +970,10 @@ function QuickSwitchCommand({
             {reading ? <Pencil aria-hidden="true" /> : <BookOpen aria-hidden="true" />}
             <span>{reading ? t('Edit note') : w('Toggle reading view')}</span>
             <CommandShortcut dir="ltr">{shortcutModifier}E</CommandShortcut>
+          </CommandItem>
+          <CommandItem onSelect={() => runAndClose(onToggleFocus)}>
+            <Focus aria-hidden="true" />
+            <span>{focusMode ? w('Exit focus mode') : w('Toggle focus mode')}</span>
           </CommandItem>
           <CommandItem onSelect={() => runAndClose(onToggleSidebar)}>
             <PanelLeft aria-hidden="true" />

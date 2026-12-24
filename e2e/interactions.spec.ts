@@ -165,3 +165,47 @@ test('inline folder cancel, whole-area nested drops, and collapse animation', as
   await expect(folder).toHaveText('Outer')
   await expect(outerContent).toHaveAttribute('data-state', 'open')
 })
+
+test('focus mode toggles Raasta obsidian preset without losing edits and persists', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const body = page.locator('.ProseMirror').first()
+  await body.click()
+  await page.keyboard.insertText('Keep editing in focus mode')
+  await expect(page.getByText('Saving…')).toBeVisible()
+  await expect(page.getByText('Saved locally')).toBeVisible()
+
+  const focusBtn = page.getByRole('button', { name: 'Focus mode', exact: true })
+  const editorRoot = page.locator('.rst-editor').first()
+  await expect(page.locator('.rst-toolbar')).toBeVisible()
+  await expect(focusBtn).toHaveAttribute('aria-pressed', 'false')
+
+  await focusBtn.click()
+  await expect(focusBtn).toHaveAttribute('aria-pressed', 'true')
+  await expect(editorRoot).toHaveClass(/rst-preset-obsidian/)
+  await expect(page.locator('.rst-toolbar')).toHaveCount(0)
+  await expect(body).toContainText('Keep editing in focus mode')
+  await page.keyboard.insertText(' and after')
+  await expect(page.getByText('Saving…')).toBeVisible()
+  await expect(page.getByText('Saved locally')).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Focus mode', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.locator('.rst-editor').first()).toHaveClass(/rst-preset-obsidian/)
+  await expect(page.locator('.rst-toolbar')).toHaveCount(0)
+  await expect(page.locator('.ProseMirror').first()).toContainText(
+    'Keep editing in focus mode and after',
+  )
+
+  await page.getByRole('button', { name: 'Focus mode', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Focus mode', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+  await expect(page.locator('.rst-toolbar')).toBeVisible()
+  await expect(page.locator('.rst-editor').first()).not.toHaveClass(/rst-preset-obsidian/)
+})
