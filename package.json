@@ -11,10 +11,6 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@codemirror/commands": "6.10.3",
-    "@codemirror/lang-markdown": "6.5.3",
-    "@codemirror/state": "6.7.6",
-    "@codemirror/view": "6.44.4",
     "@hocuspocus/provider": "^4.11.0",
     "@raasta/react": "0.9.1",
     "@raasta/renderer": "0.9.1",
@@ -32,7 +28,6 @@
     "tailwind-merge": "^3.7.3",
     "tw-animate-css": "^1.5.0",
     "workbox-window": "^7.4.1",
-    "y-codemirror.next": "^0.3.6",
     "y-indexeddb": "^9.0.12",
     "y-protocols": "^1.0.7",
     "yaml": "^2.9.1",

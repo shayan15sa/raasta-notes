@@ -64,27 +64,21 @@ the same tab and edits merge on reconnect. After logout, sign back in to
 resume any pending edits. An unencrypted copy remains in IndexedDB. Use a
 trusted browser profile.
 
-### Live collaboration
+### Share for viewing
 
-Both people need accounts on the same Raasta Cloud server. Confirm the
-recipient's account with them first. The server does not verify email addresses.
+In a private cloud workspace open **Share notes**, enter a registered account
+on the same server and choose **Invite**. Confirm the account with the
+recipient first. Email addresses are unverified and invitations are in-app.
+The recipient can open **Workspaces → Cloud account → Shared with me** to
+read the note and follow changes as you write. Other notes, tags and folders
+stay private.
 
-1. In your private cloud workspace open a note, choose **Share notes** and
-   enter the other account's email. Select **Viewer** (default) or **Editor**
-   and click **Invite**. Choose **Open live editor** to join the session.
-2. The recipient opens **Workspaces → Cloud account → Shared with me** and
-   selects the note. Refresh invitations if the dialog was already open.
-   Invitations are in-app only.
-3. Use the live Markdown editor to see other participants, their cursors
-   and the rendered preview. The owner can also edit in the regular editor.
-   Changes sync to the original note even while the owner is away.
-
-The title is visible to invitees. Only the owner can change it or manage
-access. Other notes, folders and tags stay private. Live editing pauses
-offline and resumes on reconnect. Wait for sync before leaving the session.
-Changing a role ends that participant's session. Reopen to use the new role.
-Removing access or deleting the note stops future live access. Readers may
-retain copies. Public snapshots have their own links and permissions.
+The standalone collaboration editor is deprecated and has been removed.
+New invitations grant Viewer access. This app opens all invitations in a
+read-only view. Existing Editor permissions remain valid for older clients.
+Use **Change editor to viewer** or **Remove access** to restrict them.
+Deleting the note revokes live access. Public snapshots have independent links.
+[Main editor collaboration is tracked in the TODO list](TODO.md).
 
 ### Publishing a note
 
@@ -207,3 +201,14 @@ of the shell, and leave typography inside Raasta under the editor's control.
 Before updating a shared component, run the production build and browser
 tests. The layout tests check alignment, keyboard focus, RTL and Markdown
 rendering in both writing and reading views.
+
+## GitHub Actions
+
+Pushes and pull requests run the build, unit tests, local browser tests and
+an Nginx container check. Cloud runs the account and sync browser tests with
+its own PostgreSQL instance. The public Notes workflow needs no credentials
+for the private server repository.
+
+Successful pushes to main publish the Docker image to
+`ghcr.io/shayan15sa/raasta-notes` with `latest` and `sha-<full commit>` tags.
+The existing Pages workflow handles the website separately.

@@ -6,44 +6,11 @@ import { useT } from './i18n'
 import { api } from './storage/api'
 import type { CloudConnection } from './storage/cloud'
 
-const LiveEditor = lazy(() => import('./LiveEditor'))
+const SharedNoteReader = lazy(() => import('./SharedNoteReader'))
 
 type Role = 'viewer' | 'editor'
 type Collaborator = { email: string; role: Role }
 type Invitation = { title: string; workspaceId: string; noteId: string; role: Role; owner: string }
-export type Room = {
-  url: string
-  token: string
-  workspaceId: string
-  noteId: string
-  title: string
-}
-
-function RoleSelect({
-  label,
-  value,
-  disabled,
-  change,
-}: {
-  label: string
-  value: Role
-  disabled: boolean
-  change: (role: Role) => void
-}) {
-  const t = useT()
-  return (
-    <select
-      aria-label={label}
-      value={value}
-      disabled={disabled}
-      className="h-8 rounded-md border border-border bg-background px-2 text-xs"
-      onChange={(event) => change(event.target.value as Role)}
-    >
-      <option value="viewer">{t('Viewer')}</option>
-      <option value="editor">{t('Editor')}</option>
-    </select>
-  )
-}
 
 export function LiveAccess({
   cloud,
@@ -54,10 +21,8 @@ export function LiveAccess({
 }) {
   const t = useT()
   const [members, setMembers] = useState<Collaborator[]>([])
-  const [role, setRole] = useState<Role>('viewer')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(true)
-  const [open, setOpen] = useState(false)
   const { url, key: token, workspaceId } = cloud
   const path = '/api/workspaces/' + workspaceId + '/notes/' + note.id + '/collaborators'
   type Result = { collaborators: Collaborator[] }
@@ -79,7 +44,7 @@ export function LiveAccess({
     }
   }, [url, token, path])
 
-  async function update(email: string, role: Role | 'remove') {
+  async function update(email: string, role: 'viewer' | 'remove') {
     setError('')
     setBusy(true)
     try {
@@ -95,19 +60,14 @@ export function LiveAccess({
   }
   return (
     <section className="grid gap-2.5 border-b border-border pb-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 font-semibold">
-          <Users className="size-4" />
-          {t('Live collaboration')}
-        </h3>
-        <Button size="sm" onClick={() => setOpen(true)}>
-          {t('Open live editor')}
-        </Button>
-      </div>
+      <h3 className="flex items-center gap-2 font-semibold">
+        <Users className="size-4" />
+        {t('Share for viewing')}
+      </h3>
       <bdi className="truncate text-sm font-medium">{note.title || t('Untitled')}</bdi>
       <p className="text-xs leading-relaxed text-muted-foreground">
         {t(
-          'Invite an existing account to this note only. Check the address with the person first. Emails are unverified.',
+          'Viewers see updates to this note. Confirm the account with the recipient first. Emails are unverified.',
         )}
       </p>
       <form
@@ -116,7 +76,7 @@ export function LiveAccess({
           event.preventDefault()
           const form = event.currentTarget
           const email = String(new FormData(form).get('email')).trim()
-          if (await update(email, role)) form.reset()
+          if (await update(email, 'viewer')) form.reset()
         }}
       >
         <Input
@@ -131,7 +91,6 @@ export function LiveAccess({
           required
           disabled={busy}
         />
-        <RoleSelect label={t('Access level')} disabled={busy} value={role} change={setRole} />
         <Button type="submit" size="sm" variant="outline" disabled={busy}>
           {t('Invite')}
         </Button>
@@ -141,12 +100,18 @@ export function LiveAccess({
           <bdi className="min-w-0 flex-1 truncate text-sm" title={email}>
             {email}
           </bdi>
-          <RoleSelect
-            label={t('Access level') + ' ' + email}
-            value={role}
-            disabled={busy}
-            change={(next) => void update(email, next)}
-          />
+          {role === 'editor' ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void update(email, 'viewer')}
+            >
+              {t('Change editor to viewer')}
+            </Button>
+          ) : (
+            <span className="text-xs text-muted-foreground">{t('Viewer')}</span>
+          )}
           <Button
             size="icon-sm"
             variant="ghost"
@@ -168,14 +133,6 @@ export function LiveAccess({
         <p className="text-sm text-destructive" role="alert">
           {t(error)}
         </p>
-      )}
-      {open && workspaceId && (
-        <Suspense fallback={<p>{t('Connecting…')}</p>}>
-          <LiveEditor
-            room={{ url, token, workspaceId, noteId: note.id, title: note.title }}
-            close={() => setOpen(false)}
-          />
-        </Suspense>
       )}
     </section>
   )
@@ -226,9 +183,7 @@ export function SharedWithMe({ url, token }: { url: string; token: string }) {
             <bdi className="truncate">{item.title || t('Untitled')}</bdi>
             <bdi className="truncate text-xs font-normal text-muted-foreground">{item.owner}</bdi>
           </span>
-          <span className="text-xs text-muted-foreground">
-            {t(item.role === 'viewer' ? 'Viewer' : 'Editor')}
-          </span>
+          <span className="text-xs text-muted-foreground">{t('Read only')}</span>
         </Button>
       ))}
       {!items.length && (
@@ -236,8 +191,10 @@ export function SharedWithMe({ url, token }: { url: string; token: string }) {
       )}
       {active && (
         <Suspense fallback={<p>{t('Connecting…')}</p>}>
-          <LiveEditor
-            room={{ ...active, url, token }}
+          <SharedNoteReader
+            {...active}
+            url={url}
+            token={token}
             close={() => {
               setActive(undefined)
               reload((n) => n + 1)

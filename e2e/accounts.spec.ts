@@ -111,7 +111,7 @@ test('private workspaces, public snapshots, revocation and offline account reope
   await reader.close()
 })
 
-test('two accounts edit one note with live cursors, then downgrade and revoke access', async ({
+test('shared notes follow the main editor in a read-only view and respect revocation', async ({
   page,
   browser,
 }) => {
@@ -142,67 +142,55 @@ test('two accounts edit one note with live cursors, then downgrade and revoke ac
   await expect(page.getByText('Connected', { exact: true })).toBeVisible()
   await page.getByTestId('share-trigger').click()
   await page.getByLabel('Collaborator email').fill(email)
-  await page.getByLabel('Access level', { exact: true }).selectOption('editor')
+
+  await expect(button(page, 'Open live editor')).toHaveCount(0)
+  await expect(page.getByLabel('Access level')).toHaveCount(0)
+  const invitation = page.waitForRequest(
+    (req) => req.method() === 'PUT' && req.url().endsWith('/collaborators'),
+  )
   await button(page, 'Invite').click()
-  const access = page.getByLabel('Access level ' + email, { exact: true })
-  await expect(access).toHaveValue('editor')
-  await button(page, 'Open live editor').click()
-  const source = (p: Page) => p.getByTestId('live-source').locator('.cm-content')
-  await expect(source(page)).toHaveAttribute('contenteditable', 'true')
+  const request = await invitation
+  expect(request.postDataJSON()).toEqual({ email, role: 'viewer' })
+  await expect(button(page, 'Remove access ' + email)).toBeVisible()
   await button(guest, 'Refresh invitations').click()
   const invite = guest.getByTestId('shared-with-me-note')
   await expect(invite).toHaveCount(1)
   await expect(invite).toContainText('Shared draft')
+  await expect(invite).toContainText('Read only')
   await invite.click()
-  await expect(source(guest)).toHaveAttribute('contenteditable', 'true')
-  await expect(source(guest)).toContainText('سلام')
-  await expect(page.getByTestId('live-presence')).toContainText(guestName)
-  await guest.bringToFront()
-  await source(guest).click()
-  await guest.keyboard.press('Control+End')
-  await guest.keyboard.type(' guest')
-  await expect(page.getByTestId('live-room').getByTestId('shared-markdown')).toContainText(
-    'سلام guest',
-  )
-  await expect(page.locator('.cm-ySelectionCaret')).toBeVisible()
+  const reader = guest.getByTestId('shared-reader')
+  const body = reader.getByTestId('shared-markdown')
+  await expect(body).toContainText('سلام')
+  await expect(reader.locator('[contenteditable=true], textarea, .cm-editor')).toHaveCount(0)
   await guest.context().setOffline(true)
-  await expect(source(guest)).toHaveAttribute('contenteditable', 'false')
-  await expect(page.getByTestId('live-presence')).not.toContainText(guestName)
-  await page.bringToFront()
-  await source(page).click()
-  await page.keyboard.press('Control+Home')
-  await page.keyboard.type('Owner ')
-  await guest.context().setOffline(false)
-  await expect(source(guest)).toHaveAttribute('contenteditable', 'true')
-  await expect(guest.getByTestId('shared-markdown')).toContainText('Owner سلام guest')
-  await expect(page.getByTestId('live-presence')).toContainText(guestName)
-  // Undo must leave the other participant's edit intact.
-  await page.keyboard.press('Control+z')
-  await expect(guest.getByTestId('shared-markdown')).toHaveText('سلام guest', {
-    useInnerText: true,
-  })
-  await page.keyboard.press('Control+y')
-  await expect(guest.getByTestId('shared-markdown')).toHaveText('Owner سلام guest', {
-    useInnerText: true,
-  })
-  await button(page, 'Leave live session').click()
-  await expect(page.locator('.ProseMirror').first()).toContainText('Owner سلام guest')
-  await access.selectOption('viewer')
-  await expect(guest.getByTestId('live-room').getByRole('alert')).toContainText('Access changed')
-  await button(guest, 'Leave live session').click()
-  await expect(invite).toContainText('Viewer')
-  await invite.click()
-  await expect(source(guest)).toHaveAttribute('contenteditable', 'false')
-  await expect(guest.getByTestId('live-room').getByRole('status')).toContainText('Connected')
+  await expect(reader.getByRole('status')).toContainText('Offline')
   await page.keyboard.press('Escape')
   await page.locator('.ProseMirror').first().click()
   await page.keyboard.press('Control+End')
   await page.keyboard.insertText('!')
-  await expect(guest.getByTestId('shared-markdown')).toContainText('guest!')
+  await guest.context().setOffline(false)
+  await expect(body).toContainText('سلام!')
+  await page.keyboard.insertText('!')
+  await expect(body).toContainText('سلام!!')
+
+  // Simulate an existing grant created by a client with the old editor.
+  const grant = await page.request.put(request.url(), {
+    headers: { authorization: (await request.headerValue('authorization'))! },
+    data: { email, role: 'editor' },
+  })
+  expect(grant.ok()).toBeTruthy()
+  await expect(reader.getByRole('alert')).toContainText('Access changed')
+  await expect(body).toHaveCount(0)
+  await guest.keyboard.press('Escape')
   await page.getByTestId('share-trigger').click()
+  await button(page, 'Change editor to viewer').click()
+  await expect(page.getByText('Viewer', { exact: true })).toBeVisible()
+  await invite.click()
+  await expect(body).toContainText('سلام!!')
   await button(page, 'Remove access ' + email).click()
-  await expect(guest.getByTestId('live-room').getByRole('alert')).toContainText('Access changed')
-  await button(guest, 'Leave live session').click()
+  await expect(reader.getByRole('alert')).toContainText('Access changed')
+  await expect(body).toHaveCount(0)
+  await guest.keyboard.press('Escape')
   await expect(invite).toHaveCount(0)
   expect(errors).toEqual([])
   await guest.close()
