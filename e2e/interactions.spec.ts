@@ -180,12 +180,23 @@ test('focus mode toggles Raasta obsidian preset without losing edits and persist
   await expect(focusBtn).toHaveAttribute('aria-pressed', 'true')
   await expect(editorRoot).toHaveClass(/rst-preset-obsidian/)
   await expect(page.locator('.rst-toolbar')).toHaveCount(0)
+  await body.click()
+  await page.mouse.move(600, 400)
+  const header = page.locator('main > header')
+  await expect(header).toHaveAttribute('data-focus-hidden', 'true')
+  await expect(header).toHaveCSS('opacity', '0')
+  await page.mouse.move(600, 4)
+  await expect(header).not.toHaveAttribute('data-focus-hidden', 'true')
+  await expect(header).toHaveCSS('opacity', '1')
+  await body.click()
   await expect(body).toContainText('Keep editing in focus mode')
   await page.keyboard.insertText(' and after')
   await expect(page.getByText('Saving…')).toBeVisible()
   await expect(page.getByText('Saved locally')).toBeVisible()
 
   await page.reload()
+  await expect(page.locator('main > header')).toHaveAttribute('data-focus-hidden', 'true')
+  await page.mouse.move(600, 4)
   await expect(page.getByRole('button', { name: 'Focus mode', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -203,6 +214,7 @@ test('focus mode toggles Raasta obsidian preset without losing edits and persist
   )
   await expect(page.locator('.rst-toolbar')).toBeVisible()
   await expect(page.locator('.rst-editor').first()).not.toHaveClass(/rst-preset-obsidian/)
+  await expect(page.locator('main > header')).not.toHaveAttribute('data-focus-hidden', 'true')
 })
 
 test('folder icon picker supports searching Lucide icons, Emoji, persistence, and reset', async ({

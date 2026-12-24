@@ -229,6 +229,7 @@ function Workspace({
   const [error, setError] = useState('')
   const [switching, setSwitching] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
+  const [headerRevealed, setHeaderRevealed] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<Note | null>(null)
   const [draftMeta, setDraftMeta] = useState<DraftMeta>({
     noteId: note.id,
@@ -237,6 +238,7 @@ function Workspace({
   })
 
   const input = useRef<HTMLInputElement>(null)
+  const headerHideTimerRef = useRef<number | null>(null)
   const draftRef = useRef<UseDraftResult | null>(null)
   const switchingRef = useRef(false)
   const activeNoteRef = useRef(note)
@@ -559,6 +561,32 @@ function Workspace({
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [headerStatus])
+  useEffect(() => {
+    return () => {
+      if (headerHideTimerRef.current !== null) {
+        window.clearTimeout(headerHideTimerRef.current)
+      }
+    }
+  }, [])
+
+  function showFocusHeader() {
+    if (headerHideTimerRef.current !== null) {
+      window.clearTimeout(headerHideTimerRef.current)
+      headerHideTimerRef.current = null
+    }
+    setHeaderRevealed(true)
+  }
+
+  function scheduleHideFocusHeader() {
+    if (headerHideTimerRef.current !== null) {
+      window.clearTimeout(headerHideTimerRef.current)
+    }
+    headerHideTimerRef.current = window.setTimeout(() => {
+      headerHideTimerRef.current = null
+      setHeaderRevealed(false)
+    }, 180)
+  }
+
   const showBannerError = (error && !open) || headerStatus === 'conflict' || headerStatus === 'error'
   const deleteTargetTitle = pendingDelete ? pendingDelete.title.trim() || t('Untitled') : ''
 
@@ -622,9 +650,29 @@ function Workspace({
       <main
         inert={switching}
         aria-busy={switching}
-        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
       >
-        <header className="flex min-h-[44px] shrink-0 items-center gap-0.5 border-0 border-b border-solid border-border px-3.5 py-1.5 text-muted-foreground max-[721px]:px-2">
+        {focusMode && (
+          <div
+            data-focus-header-trigger=""
+            aria-hidden="true"
+            onMouseEnter={showFocusHeader}
+            onMouseLeave={scheduleHideFocusHeader}
+            className="absolute inset-x-0 top-0 z-30 h-3.5"
+          />
+        )}
+        <header
+          data-focus-hidden={focusMode && !headerRevealed ? 'true' : undefined}
+          onMouseEnter={focusMode ? showFocusHeader : undefined}
+          onMouseLeave={focusMode ? scheduleHideFocusHeader : undefined}
+          className={`flex min-h-[44px] shrink-0 items-center gap-0.5 border-0 border-b border-solid border-border px-3.5 py-1.5 text-muted-foreground transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none max-[721px]:px-2 ${
+            focusMode
+              ? headerRevealed
+                ? 'absolute inset-x-0 top-0 z-40 translate-y-0 bg-background/95 opacity-100 shadow-sm backdrop-blur-sm'
+                : 'pointer-events-none absolute inset-x-0 top-0 z-40 -translate-y-full bg-background/95 opacity-0 shadow-sm backdrop-blur-sm focus-within:pointer-events-auto focus-within:translate-y-0 focus-within:opacity-100'
+              : 'relative bg-background'
+          }`}
+        >
           <Tooltip>
             <TooltipTrigger asChild>
               <SidebarTrigger aria-label={t('Toggle notes')} className={topIconBtn} />
@@ -677,6 +725,7 @@ function Workspace({
                 onClick={() => {
                   const next = !focusMode
                   setFocusMode(next)
+                  setHeaderRevealed(false)
                   if (next && reading) read(false)
                 }}
                 className={`${topBtn} ${
@@ -820,6 +869,7 @@ function Workspace({
         onToggleFocus={() => {
           const next = !focusMode
           setFocusMode(next)
+          setHeaderRevealed(false)
           if (next && reading) read(false)
         }}
         onToggleSidebar={() => toggle(!open)}
