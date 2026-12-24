@@ -11,9 +11,12 @@ import {
   FolderPlus,
   MoreHorizontal,
   Pencil,
+  Pin,
+  PinOff,
   Plus,
   Smile,
   Trash2,
+  X,
 } from 'lucide-react'
 import {
   AlertDialog,
@@ -61,6 +64,12 @@ import {
 } from './explorer-dnd'
 import { useExplorerT } from './explorer-labels'
 import { FolderIcon, FolderIconPickerDialog } from './FolderIcon'
+import {
+  readPinnedNotes,
+  replacePinnedNoteId,
+  togglePinnedNote,
+  writePinnedNotes,
+} from './pinned-notes'
 import { ancestors, folderPath, matches, type Folder as Group, type Scope } from './organization'
 import type { Props } from './Organize'
 import type { Note } from './db'
@@ -68,6 +77,7 @@ import { useT } from './i18n'
 import s from './Sidebar.module.css'
 
 interface TreeProps extends Props {
+  workspaceId: string
   notes: Note[]
   active: string
   scope: Scope
@@ -96,6 +106,7 @@ function MenuItems({ render }: { render: () => ReactNode }) {
 }
 
 export function Explorer({
+  workspaceId,
   folders,
   tags,
   notes,
@@ -114,9 +125,23 @@ export function Explorer({
   const [editing, edit] = useState<FolderEditState>()
   const [deletingFolder, setDeletingFolder] = useState<Group | null>(null)
   const [iconFolder, setIconFolder] = useState<Group | null>(null)
+  const [pinnedIds, setPinnedIds] = useState<string[]>(() => readPinnedNotes(workspaceId))
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null)
   const [dragging, setDragging] = useState<DragItem | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null>(null)
+
+  useEffect(() => {
+    setPinnedIds(readPinnedNotes(workspaceId))
+  }, [workspaceId])
+
+  function updatePinned(next: string[]) {
+    setPinnedIds(next)
+    writePinnedNotes(workspaceId, next)
+  }
+
+  function handleTogglePin(noteId: string) {
+    updatePinned(togglePinnedNote(pinnedIds, noteId))
+  }
 
   const draggingRef = useRef<DragItem | null>(null)
   const hoverTimerRef = useRef<number | null>(null)
@@ -261,7 +286,10 @@ export function Explorer({
       ? (folders.find((f) => f.id === targetFolderId)?.name ?? '')
       : ''
     run(async () => {
-      await store.move(note.id, targetFolderId)
+      const nextId = await store.move(note.id, targetFolderId)
+      if (typeof nextId === 'string' && nextId !== note.id) {
+        updatePinned(replacePinnedNoteId(pinnedIds, note.id, nextId))
+      }
       if (targetFolderId) expandFolderIfClosed(targetFolderId)
       toast.success(
         targetFolderId ? `${et('Moved note to')} ${destinationName}` : et('Moved note to root'),
@@ -489,12 +517,17 @@ export function Explorer({
   function renderNoteMenuItems(n: Note, kind: 'context' | 'dropdown') {
     const Item = kind === 'context' ? ContextMenuItem : DropdownMenuItem
     const Separator = kind === 'context' ? ContextMenuSeparator : DropdownMenuSeparator
+    const isPinned = pinnedIds.includes(n.id)
 
     return (
       <>
         <Item onSelect={() => openNote(n)}>
           <FileText />
           <span>{et('Open')}</span>
+        </Item>
+        <Item onSelect={() => handleTogglePin(n.id)}>
+          {isPinned ? <PinOff /> : <Pin />}
+          <span>{isPinned ? et('Unpin note') : et('Pin note')}</span>
         </Item>
         {store.kind !== 'file' && renderNoteMoveSubmenu(n, kind)}
         {store.kind !== 'file' && onDeleteNote && (
@@ -786,9 +819,66 @@ export function Explorer({
 
   const rootDropActive = dropTarget === ROOT_DROP_ID
   const showRootHint = dragging !== null && canDropExplorerItem(dragging, '', folders, notes)
+  const pinnedNotes = pinnedIds
+    .map((id) => notes.find((n) => n.id === id))
+    .filter((n): n is Note => n !== undefined)
 
   return (
     <>
+      {pinnedNotes.length > 0 && (
+        <div
+          data-pinned-notes=""
+          aria-label={et('Pinned')}
+          className="mb-1.5 grid shrink-0 grid-cols-2 gap-1.5 border-0 border-b border-solid border-border/70 pb-2"
+        >
+          {pinnedNotes.map((n) => {
+            const isCurrent = active === n.id
+            const noteTitle = title(n)
+            return (
+              <ContextMenu key={n.id}>
+                <ContextMenuTrigger asChild>
+                  <div
+                    data-pinned-note-id={n.id}
+                    className={`group relative flex h-9 min-w-0 items-center rounded-lg border border-solid transition-[background-color,border-color,color] duration-150 ease-out motion-reduce:transition-none ${
+                      isCurrent
+                        ? 'border-primary/40 bg-accent-soft text-primary'
+                        : 'border-border/80 bg-background/70 text-foreground hover:border-border hover:bg-accent'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      title={noteTitle}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      onClick={() => openNote(n)}
+                      className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 text-start text-[12px] font-medium text-inherit outline-none"
+                    >
+                      <FileText aria-hidden="true" className="size-3.5 shrink-0 opacity-80 stroke-[1.7]" />
+                      <span dir="auto" className="min-w-0 flex-1 truncate">
+                        {noteTitle}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${et('Unpin')} ${noteTitle}`}
+                      title={et('Unpin')}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleTogglePin(n.id)
+                      }}
+                      className="me-1 hidden h-5 w-5 shrink-0 place-items-center rounded border-0 bg-transparent p-0 text-muted-foreground hover:bg-background/70 hover:text-foreground focus-visible:grid group-hover:grid max-[721px]:grid"
+                    >
+                      <X aria-hidden="true" className="size-3 stroke-[1.8]" />
+                    </button>
+                  </div>
+                </ContextMenuTrigger>
+                <ContextMenuContent onCloseAutoFocus={handleMenuCloseAutoFocus}>
+                  <MenuItems render={() => renderNoteMenuItems(n, 'context')} />
+                </ContextMenuContent>
+              </ContextMenu>
+            )
+          })}
+        </div>
+      )}
       <div className="flex shrink-0 items-center gap-0.5">
         <Button
           variant="ghost"

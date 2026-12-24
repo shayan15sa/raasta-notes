@@ -7,6 +7,32 @@ export interface Bookmark {
   id: string
   name: string
   handle?: LocalHandle
+  icon?: string
+}
+const HOME_ICON_KEY = 'raasta-notes:home-workspace-icon'
+export function readHomeWorkspaceIcon(): string | undefined {
+  try {
+    return window.localStorage.getItem(HOME_ICON_KEY) || undefined
+  } catch {
+    return undefined
+  }
+}
+export async function setWorkspaceIcon(id: string, icon?: string): Promise<void> {
+  if (id === home.id) {
+    try {
+      if (icon) window.localStorage.setItem(HOME_ICON_KEY, icon)
+      else window.localStorage.removeItem(HOME_ICON_KEY)
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
+    return
+  }
+  const existing = await bookmarks.get(id)
+  if (!existing) return
+  const next: Bookmark = { ...existing }
+  if (icon) next.icon = icon
+  else delete next.icon
+  await bookmarks.put(next)
 }
 const registry = new Dexie('raasta-workspaces') as Dexie & { entries: EntityTable<Bookmark, 'id'> }
 registry.version(1).stores({ entries: 'id' })

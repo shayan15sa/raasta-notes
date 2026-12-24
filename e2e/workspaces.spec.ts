@@ -157,3 +157,68 @@ test('workspace switcher expands above the footer without shifting its trigger',
   await expect(trigger).toHaveAttribute('aria-expanded', 'false')
   await expect(panel).toBeHidden()
 })
+
+test('workspace icons and pinned notes persist and stay isolated per workspace', async ({ page }) => {
+  await page.goto('/')
+  const trigger = page.getByRole('button', { name: 'Workspaces' })
+
+  // Change Browser workspace icon to Rocket emoji via right-click menu
+  await trigger.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Change icon' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('tab', { name: /Emoji/ }).click()
+  await dialog.getByLabel('Search icons and emoji…').fill('rocket')
+  await dialog.getByRole('button', { name: 'Rocket', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toContainText('🚀')
+
+  // Create and pin two notes in Browser workspace
+  const title = page.getByLabel('Note title')
+  await title.fill('Pinned One')
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await expect(title).toHaveValue('')
+  await title.fill('Pinned Two')
+  await page.locator('[data-note-id]').filter({ hasText: 'Pinned One' }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Pin note' }).click()
+  await page.locator('[data-note-id]').filter({ hasText: 'Pinned Two' }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Pin note' }).click()
+
+  const shelf = page.locator('[data-pinned-notes]')
+  await expect(shelf).toContainText('Pinned One')
+  await expect(shelf).toContainText('Pinned Two')
+
+  // Click pinned tile to switch notes
+  await shelf.getByRole('button', { name: 'Pinned One', exact: true }).click()
+  await expect(title).toHaveValue('Pinned One')
+
+  // Switch to a new browser workspace: pinned shelf must be empty and icon default
+  page.once('dialog', (d) => d.accept('Work'))
+  await trigger.click()
+  await page.getByRole('button', { name: 'New browser workspace' }).click()
+  await expect(trigger).toContainText('Work')
+  await expect(trigger).not.toContainText('🚀')
+  await expect(shelf).toHaveCount(0)
+
+  // Set a Lucide icon on Work workspace
+  await trigger.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Change icon' }).click()
+  await dialog.getByLabel('Search icons and emoji…').fill('briefcase')
+  await dialog.getByRole('button', { name: 'Work', exact: true }).click()
+  await expect(trigger.locator('.lucide-briefcase')).toBeVisible()
+
+  // Switch back to Browser: icon & pinned notes are still there across reload
+  await trigger.click()
+  await page.getByRole('button', { name: 'Browser', exact: true }).click()
+  await expect(trigger).toContainText('🚀')
+  await expect(shelf).toContainText('Pinned One')
+  await expect(shelf).toContainText('Pinned Two')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Workspaces' })).toContainText('🚀')
+  await expect(page.locator('[data-pinned-notes]')).toContainText('Pinned One')
+
+  // Unpin one note via the tile's unpin button
+  await page.locator('[data-pinned-note-id]').filter({ hasText: 'Pinned One' }).hover()
+  await page.getByRole('button', { name: 'Unpin Pinned One', exact: true }).click()
+  await expect(page.locator('[data-pinned-notes]')).not.toContainText('Pinned One')
+  await expect(page.locator('[data-pinned-notes]')).toContainText('Pinned Two')
+})

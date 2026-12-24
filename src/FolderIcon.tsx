@@ -29,10 +29,12 @@ import { Preferences } from './Settings'
 export function FolderIcon({
   icon,
   expanded = false,
+  fallback,
   className,
 }: {
   icon?: string
   expanded?: boolean
+  fallback?: React.ReactNode
   className?: string
 }) {
   const parsed = parseFolderIcon(icon)
@@ -56,16 +58,21 @@ export function FolderIcon({
       </span>
     )
   }
+  if (fallback) return <>{fallback}</>
   const DefaultIcon = expanded ? FolderOpen : Folder
   return <DefaultIcon aria-hidden="true" className={cn('shrink-0 stroke-[1.7]', className)} />
 }
 
-export function FolderIconPickerDialog({
-  folder,
+export function IconPickerDialog({
+  target,
+  description,
+  fallback,
   onOpenChange,
   onSelect,
 }: {
-  folder: Group | null
+  target: { id: string; name: string; icon?: string } | null
+  description?: string
+  fallback?: React.ReactNode
   onOpenChange: (open: boolean) => void
   onSelect: (icon?: string) => void
 }) {
@@ -74,15 +81,15 @@ export function FolderIconPickerDialog({
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<'lucide' | 'emoji'>('lucide')
 
-  const folderId = folder?.id
-  const folderIcon = folder?.icon
+  const targetId = target?.id
+  const targetIcon = target?.icon
   useEffect(() => {
-    if (!folderId) return
+    if (!targetId) return
     setQuery('')
-    setTab(parseFolderIcon(folderIcon)?.kind === 'emoji' ? 'emoji' : 'lucide')
-  }, [folderId, folderIcon])
+    setTab(parseFolderIcon(targetIcon)?.kind === 'emoji' ? 'emoji' : 'lucide')
+  }, [targetId, targetIcon])
 
-  const parsedCurrent = parseFolderIcon(folder?.icon)
+  const parsedCurrent = parseFolderIcon(target?.icon)
   const lucideMatches = searchLucideIcons(query)
   const emojiMatches = searchEmojiIcons(query)
   const trimmedQuery = query.trim()
@@ -98,7 +105,7 @@ export function FolderIconPickerDialog({
     )
 
   return (
-    <Dialog open={folder !== null} onOpenChange={onOpenChange}>
+    <Dialog open={target !== null} onOpenChange={onOpenChange}>
       <DialogContent
         dir={dir}
         className="w-[calc(100vw-24px)] max-w-[380px] gap-3 p-4"
@@ -114,12 +121,12 @@ export function FolderIconPickerDialog({
       >
         <DialogHeader className="gap-1 pe-6">
           <DialogTitle className="flex items-center gap-2 text-base">
-            <FolderIcon icon={folder?.icon} className="size-4 text-primary" />
+            <FolderIcon icon={target?.icon} fallback={fallback} className="size-4 text-primary" />
             <span>{et('Change icon')}</span>
           </DialogTitle>
           <DialogDescription>
-            {et('Choose an icon or emoji for this folder.')}{' '}
-            {folder && <bdi className="font-medium text-foreground">{folder.name}</bdi>}
+            {description ?? et('Choose an icon or emoji for this folder.')}{' '}
+            {target && <bdi className="font-medium text-foreground">{target.name}</bdi>}
           </DialogDescription>
         </DialogHeader>
 
@@ -240,7 +247,7 @@ export function FolderIconPickerDialog({
         </Tabs>
 
         <DialogFooter className="flex-row items-center justify-between gap-2 sm:justify-between">
-          {folder?.icon ? (
+          {target?.icon ? (
             <Button
               type="button"
               variant="ghost"
@@ -259,5 +266,23 @@ export function FolderIconPickerDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+export function FolderIconPickerDialog({
+  folder,
+  onOpenChange,
+  onSelect,
+}: {
+  folder: Group | null
+  onOpenChange: (open: boolean) => void
+  onSelect: (icon?: string) => void
+}) {
+  return (
+    <IconPickerDialog
+      target={folder}
+      onOpenChange={onOpenChange}
+      onSelect={onSelect}
+    />
   )
 }

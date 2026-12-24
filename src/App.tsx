@@ -537,6 +537,7 @@ function Workspace({
   )
   const sidebarContent = (
     <SidebarInner
+      workspaceId={item.id}
       menu={menu}
       controls={controls}
       notes={notes}
@@ -935,6 +936,7 @@ function Workspace({
 }
 
 function SidebarInner({
+  workspaceId,
   menu,
   controls,
   notes,
@@ -948,6 +950,7 @@ function SidebarInner({
   onDeleteNote,
   onImport,
 }: {
+  workspaceId: string
   menu: React.ReactNode
   controls: {
     folders: Folder[]
@@ -968,6 +971,7 @@ function SidebarInner({
 }) {
   const t = useT()
   const explorerProps = {
+    workspaceId,
     ...controls,
     notes,
     scope,
