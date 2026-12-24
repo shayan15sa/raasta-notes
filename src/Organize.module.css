@@ -1,0 +1,53 @@
+.meta,
+.meta form,
+.meta button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.meta {
+  color: var(--ink-muted);
+  font-size: 12px;
+  flex-wrap: wrap;
+  max-height: 18vh;
+  overflow: auto;
+}
+.meta svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.meta :is(select, input, button) {
+  color: inherit;
+  border: none;
+  font: inherit;
+  background: transparent;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 5px;
+}
+.meta select {
+  max-width: 50%;
+  cursor: pointer;
+  margin-inline-end: 8px;
+}
+.meta option {
+  background: var(--canvas);
+  color: var(--ink);
+}
+.meta input {
+  width: 110px;
+}
+.meta button {
+  background: var(--green-soft);
+  color: var(--green);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.meta form {
+  max-width: 100%;
+}
+.meta button:hover,
+.meta select:hover {
+  background: var(--hover);
+}

@@ -1,0 +1,76 @@
+.dialog {
+  width: min(550px, 92vw);
+  max-height: 85dvh;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  border-radius: 14px;
+  font-size: 14px;
+  box-shadow: 0 20px 80px #0003;
+}
+.dialog::backdrop {
+  background: #11131b66;
+  backdrop-filter: blur(3px);
+}
+.dialog > div {
+  padding: 0 22px 24px;
+}
+.dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--canvas);
+  z-index: 2;
+  padding: 16px 0;
+  font-size: 18px;
+}
+.dialog header button {
+  display: grid;
+  place-items: center;
+  background: var(--hover);
+  color: inherit;
+  border: none;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.dialog :is(input, button, select) {
+  font-family: inherit;
+}
+.language {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+  padding-block: 6px 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.language label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+}
+.language select {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px;
+}
+.dialog * {
+  box-sizing: border-box;
+}
+.dialog h3 {
+  border-top: 1px solid var(--line);
+  padding-block-start: 16px;
+  margin-block: 20px 6px;
+  font-size: 14px;
+}
+@media (max-width: 500px) {
+  .dialog > div {
+    padding-inline: 12px;
+  }
+}
