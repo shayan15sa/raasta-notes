@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 function ScrollArea({
   className,
   viewportClassName,
+  scrollHideDelay = 250,
   children,
   ...props
 }: React.ComponentProps<typeof ScrollAreaPrimitive.Root> & {
@@ -14,6 +15,7 @@ function ScrollArea({
   return (
     <ScrollAreaPrimitive.Root
       data-slot="scroll-area"
+      scrollHideDelay={scrollHideDelay}
       className={cn('relative overflow-hidden', className)}
       {...props}
     >
@@ -42,7 +44,7 @@ function ScrollBar({
       data-slot="scroll-area-scrollbar"
       orientation={orientation}
       className={cn(
-        'flex touch-none p-px transition-colors select-none data-[state=visible]:animate-[scrollbar-in_150ms_cubic-bezier(0.22,1,0.36,1)] data-[state=hidden]:pointer-events-none data-[state=hidden]:animate-[scrollbar-out_260ms_ease-out_forwards] motion-reduce:animate-none',
+        'flex touch-none p-px transition-colors select-none data-[state=visible]:animate-[scrollbar-in_120ms_cubic-bezier(0.22,1,0.36,1)] data-[state=hidden]:pointer-events-none data-[state=hidden]:animate-[scrollbar-out_150ms_ease-out_forwards] motion-reduce:animate-none',
         orientation === 'vertical' && 'h-full w-2 border-s border-s-transparent',
         orientation === 'horizontal' && 'h-2 flex-col border-t border-t-transparent',
         className,

@@ -39,6 +39,7 @@ import { emptyScope, folderPath, type Folder, type Scope } from './organization'
 import { Reading } from './Reading'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Sidebar,
   SidebarContent,
@@ -1042,9 +1043,11 @@ function DocumentSurface({
   }, [note.id, draft.title, draft.status, onDraftMeta])
 
   return (
-    <div
-      className={`${styles.document} flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain bg-background`}
+    <ScrollArea
+      className="min-h-0 min-w-0 flex-1 bg-background"
+      viewportClassName="overscroll-y-contain [&>div]:!flex [&>div]:min-h-full [&>div]:!w-full [&>div]:!min-w-0 [&>div]:flex-col"
     >
+      <div className={`${styles.document} flex min-h-full min-w-0 flex-1 flex-col bg-background`}>
       {reading ? (
         <h1 className={styles.title} dir="auto">
           {draft.title || t('Untitled')}
@@ -1093,7 +1096,8 @@ function DocumentSurface({
         placeholder={t('Start writing…')}
       />
       {reading && <Reading content={draft.getContent()} />}
-    </div>
+      </div>
+    </ScrollArea>
   )
 }
 
