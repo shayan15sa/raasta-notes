@@ -70,7 +70,13 @@ import {
   togglePinnedNote,
   writePinnedNotes,
 } from './pinned-notes'
-import { ancestors, folderPath, matches, type Folder as Group, type Scope } from './organization'
+import {
+  ancestors,
+  flattenFolderTree,
+  matches,
+  type Folder as Group,
+  type Scope,
+} from './organization'
 import type { Props } from './Organize'
 import type { Note } from './db'
 import { useT } from './i18n'
@@ -402,11 +408,13 @@ export function Explorer({
 
   function renderFolderMoveSubmenu(f: Group, kind: 'context' | 'dropdown') {
     const targets = getValidFolderTargets({ kind: 'folder', id: f.id }, folders, notes)
+    const allowed = new Set(targets.folders.map((t) => t.id))
+    const tree = flattenFolderTree(folders).filter(({ folder }) => allowed.has(folder.id))
     const Sub = kind === 'context' ? ContextMenuSub : DropdownMenuSub
     const SubTrigger = kind === 'context' ? ContextMenuSubTrigger : DropdownMenuSubTrigger
     const SubContent = kind === 'context' ? ContextMenuSubContent : DropdownMenuSubContent
     const Item = kind === 'context' ? ContextMenuItem : DropdownMenuItem
-    const empty = !targets.includeRoot && targets.folders.length === 0
+    const empty = !targets.includeRoot && tree.length === 0
 
     return (
       <Sub>
@@ -421,11 +429,18 @@ export function Explorer({
               <span>{t('Root')}</span>
             </Item>
           )}
-          {targets.folders.map((target) => (
-            <Item key={target.id} onSelect={() => moveFolder(f, target.id)}>
+          {tree.map(({ folder: target, depth }) => (
+            <Item
+              key={target.id}
+              style={{ paddingInlineStart: `${8 + depth * 14}px` }}
+              onSelect={() => moveFolder(f, target.id)}
+            >
+              {depth > 0 && (
+                <span aria-hidden="true" className="-ms-1.5 h-3.5 w-px shrink-0 bg-border" />
+              )}
               <FolderIcon icon={target.icon} />
               <span dir="auto" className="truncate">
-                {folderPath(folders, target.id)}
+                {target.name}
               </span>
             </Item>
           ))}
@@ -477,11 +492,13 @@ export function Explorer({
 
   function renderNoteMoveSubmenu(n: Note, kind: 'context' | 'dropdown') {
     const targets = getValidFolderTargets({ kind: 'note', id: n.id }, folders, notes)
+    const allowed = new Set(targets.folders.map((t) => t.id))
+    const tree = flattenFolderTree(folders).filter(({ folder }) => allowed.has(folder.id))
     const Sub = kind === 'context' ? ContextMenuSub : DropdownMenuSub
     const SubTrigger = kind === 'context' ? ContextMenuSubTrigger : DropdownMenuSubTrigger
     const SubContent = kind === 'context' ? ContextMenuSubContent : DropdownMenuSubContent
     const Item = kind === 'context' ? ContextMenuItem : DropdownMenuItem
-    const empty = !targets.includeRoot && targets.folders.length === 0
+    const empty = !targets.includeRoot && tree.length === 0
 
     return (
       <Sub>
@@ -496,11 +513,18 @@ export function Explorer({
               <span>{t('Unfiled')}</span>
             </Item>
           )}
-          {targets.folders.map((target) => (
-            <Item key={target.id} onSelect={() => moveNote(n, target.id)}>
+          {tree.map(({ folder: target, depth }) => (
+            <Item
+              key={target.id}
+              style={{ paddingInlineStart: `${8 + depth * 14}px` }}
+              onSelect={() => moveNote(n, target.id)}
+            >
+              {depth > 0 && (
+                <span aria-hidden="true" className="-ms-1.5 h-3.5 w-px shrink-0 bg-border" />
+              )}
               <FolderIcon icon={target.icon} />
               <span dir="auto" className="truncate">
-                {folderPath(folders, target.id)}
+                {target.name}
               </span>
             </Item>
           ))}

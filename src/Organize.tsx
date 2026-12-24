@@ -1,7 +1,7 @@
 import { useT } from './i18n'
-import { folderPath } from './organization'
+import { flattenFolderTree, folderPath } from './organization'
 import { useState } from 'react'
-import { X, Tag } from 'lucide-react'
+import { Folder as FolderGlyph, X, Tag } from 'lucide-react'
 import { FolderIcon } from './FolderIcon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,6 +22,7 @@ export function Metadata({ note, folders, tags, store, run }: Props & { note: No
   const t = useT()
   const [tag, setTag] = useState('')
   const currentFolder = note.folderId ? folders.find((f) => f.id === note.folderId) : undefined
+  const folderTree = flattenFolderTree(folders)
   return (
     <div className="flex max-h-[18vh] flex-wrap items-center gap-1.5 overflow-auto text-xs text-muted-foreground">
       <FolderIcon icon={currentFolder?.icon} className="size-3.5 shrink-0" />
@@ -39,13 +40,37 @@ export function Metadata({ note, folders, tags, store, run }: Props & { note: No
           aria-label={t('Move to folder')}
           className="me-2 h-7 w-auto max-w-[50%] min-w-0 gap-1 rounded-[5px] border-0 bg-transparent px-1.5 py-0.5 text-xs font-normal text-inherit shadow-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <SelectValue />
+          <SelectValue>
+            <bdi dir="auto" className="truncate">
+              {currentFolder ? folderPath(folders, currentFolder.id) : t('Unfiled')}
+            </bdi>
+          </SelectValue>
         </SelectTrigger>
-        <SelectContent align="start">
-          <SelectItem value={UNFILED}>{t('Unfiled')}</SelectItem>
-          {folders.map((f) => (
-            <SelectItem value={f.id} key={f.id}>
-              {folderPath(folders, f.id)}
+        <SelectContent align="start" className="min-w-[200px]">
+          <SelectItem value={UNFILED}>
+            <span className="flex items-center gap-2">
+              <FolderGlyph aria-hidden="true" className="size-3.5 shrink-0 stroke-[1.7] text-muted-foreground" />
+              <span>{t('Unfiled')}</span>
+            </span>
+          </SelectItem>
+          {folderTree.map(({ folder, depth }) => (
+            <SelectItem
+              value={folder.id}
+              key={folder.id}
+              style={{ paddingInlineStart: `${8 + depth * 16}px` }}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                {depth > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="-ms-2 me-0.5 h-4 w-px shrink-0 bg-border"
+                  />
+                )}
+                <FolderIcon icon={folder.icon} className="size-3.5 shrink-0 text-muted-foreground" />
+                <span dir="auto" className="truncate">
+                  {folder.name}
+                </span>
+              </span>
             </SelectItem>
           ))}
         </SelectContent>

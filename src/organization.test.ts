@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cleanName, matches } from './organization'
+import { cleanName, flattenFolderTree, matches } from './organization'
 
 const note = { id: '1', title: 'Intro', content: 'Hello', revision: 0, createdAt: 1, updatedAt: 1 }
 
@@ -18,4 +18,18 @@ test('normalize tags and reject blank or path-like names', () => {
   expect(cleanName(' #Daily ', true)).toBe('daily')
   expect(cleanName('خانه‌ام', true)).toBe('خانه‌ام')
   for (const name of ['..', 'a/b', ' ', '#']) expect(() => cleanName(name, true)).toThrow()
+})
+test('flattenFolderTree orders children under parents with depth', () => {
+  const flat = flattenFolderTree([
+    { id: 'c', name: 'Deep', parentId: 'b' },
+    { id: 'b', name: 'Docs', parentId: 'a' },
+    { id: 'z', name: 'Zeta' },
+    { id: 'a', name: 'Alpha' },
+  ])
+  expect(flat.map((item) => [item.folder.id, item.depth])).toEqual([
+    ['a', 0],
+    ['b', 1],
+    ['c', 2],
+    ['z', 0],
+  ])
 })

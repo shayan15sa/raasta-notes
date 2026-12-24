@@ -57,3 +57,27 @@ export function folderPath(folders: Folder[], id?: string) {
     .map((f) => f.name)
     .join(' / ')
 }
+
+export function flattenFolderTree(folders: Folder[]): { folder: Folder; depth: number }[] {
+  const byParent = new Map<string, Folder[]>()
+  const known = new Set(folders.map((f) => f.id))
+  for (const folder of folders) {
+    const parent = folder.parentId && known.has(folder.parentId) ? folder.parentId : ''
+    const list = byParent.get(parent)
+    if (list) list.push(folder)
+    else byParent.set(parent, [folder])
+  }
+  const out: { folder: Folder; depth: number }[] = []
+  const visited = new Set<string>()
+  const visit = (parent: string, depth: number) => {
+    const children = (byParent.get(parent) ?? []).sort((a, b) => a.name.localeCompare(b.name))
+    for (const folder of children) {
+      if (visited.has(folder.id)) continue
+      visited.add(folder.id)
+      out.push({ folder, depth })
+      visit(folder.id, depth + 1)
+    }
+  }
+  visit('', 0)
+  return out
+}
