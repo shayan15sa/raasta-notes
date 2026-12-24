@@ -4,7 +4,8 @@
  */
 @layer theme, base, components, raasta, utilities;
 
-@import "tailwindcss" source(none);
+@import 'tailwindcss' source(none);
+@import 'tw-animate-css';
 @source ".";
 
 @custom-variant dark (&:is(.dark *));
@@ -89,5 +90,19 @@
   ::selection {
     background-color: var(--green-soft, #edf4f1);
     color: var(--ink, #1e2824);
+  }
+}
+
+/* Menus, sheets and disclosures must be usable without spatial movement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
   }
 }

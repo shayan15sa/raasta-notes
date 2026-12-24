@@ -4,8 +4,11 @@ import { useState } from 'react'
 import { Folder, X, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Note } from './db'
 import type { Folder as Group, OrganizationStore } from './organization'
+
+const UNFILED = '__raasta_unfiled__'
 
 export interface Props {
   folders: Group[]
@@ -20,24 +23,28 @@ export function Metadata({ note, folders, tags, store, run }: Props & { note: No
   return (
     <div className="flex max-h-[18vh] flex-wrap items-center gap-1.5 overflow-auto text-xs text-muted-foreground">
       <Folder className="size-3.5 shrink-0" />
-      <select
-        aria-label={t('Move to folder')}
-        value={note.folderId ?? ''}
-        onChange={(e) => {
-          const id = e.target.value
-          run(() => store.move(note.id, id))
+      <Select
+        value={note.folderId || UNFILED}
+        onValueChange={(value) => {
+          run(() => store.move(note.id, value === UNFILED ? '' : value))
         }}
-        className="me-2 max-w-[50%] min-w-0 cursor-pointer rounded-[5px] border-0 bg-transparent p-1 text-xs text-inherit hover:bg-accent hover:text-foreground"
       >
-        <option value="" className="bg-background text-foreground">
-          {t('Unfiled')}
-        </option>
-        {folders.map((f) => (
-          <option value={f.id} key={f.id} className="bg-background text-foreground">
-            {folderPath(folders, f.id)}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger
+          size="sm"
+          aria-label={t('Move to folder')}
+          className="me-2 h-7 w-auto max-w-[50%] min-w-0 gap-1 rounded-[5px] border-0 bg-transparent px-1.5 py-0.5 text-xs font-normal text-inherit shadow-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="start">
+          <SelectItem value={UNFILED}>{t('Unfiled')}</SelectItem>
+          {folders.map((f) => (
+            <SelectItem value={f.id} key={f.id}>
+              {folderPath(folders, f.id)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {note.tags?.map((value) => (
         <Button
           key={value}

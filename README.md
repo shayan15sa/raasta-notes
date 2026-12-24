@@ -47,11 +47,16 @@ no account, sync service, or server-side storage in this version.
 
 ## Organizing and reading
 
-Use the folder button beside Files to create a top-level folder. Hover over
-a folder or focus it with the keyboard to add a note or subfolder. Use the
-pencil to rename or change its parent. Deleting a folder promotes its notes
-and subfolders one level. If a promoted folder name is taken, a numeric suffix
-keeps the folders separate.
+Use + beside Files to create a note or folder. Right-click a row or open
+its … menu to see the available actions, including Move to…. On desktop,
+drag a note or folder onto a folder to move it. Hold over a collapsed folder
+to expand it. Drop on the Files heading or empty tree space to move to root.
+Deleting a folder promotes its notes and subfolders one level. If a promoted
+folder name is taken, a numeric suffix keeps the folders separate.
+
+Press Ctrl+K or Cmd+K to find and open another note. The sidebar slides on
+desktop and opens as a drawer on mobile. Motion respects the system reduced
+motion preference.
 
 Choose a folder or note to set the destination for New note and Import
 Markdown. Files clears the selection and filters. The folder selector below
