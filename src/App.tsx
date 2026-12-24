@@ -500,6 +500,22 @@ function Workspace({
     <WorkspaceMenu
       current={item}
       refresh={() => reload()}
+      action={
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('Settings')}
+              onClick={handleOpenSettings}
+              className="h-8 w-8 shrink-0 rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground max-[721px]:min-h-[34px] max-[721px]:w-[34px] [&_svg]:size-4 [&_svg]:stroke-[1.7]"
+            >
+              <SettingsIcon aria-hidden="true" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top">{t('Settings')}</TooltipContent>
+        </Tooltip>
+      }
       activate={async (next) => {
         if (switchingRef.current) return
         switchingRef.current = true
@@ -526,7 +542,6 @@ function Workspace({
       activeId={note.id}
       error={error}
       fileInputRef={input}
-      onOpenSettings={handleOpenSettings}
       onNewNote={(folderId) => void change(() => add('', '', folderId))}
       onOpenNote={handleOpenNote}
       onDeleteNote={requestDeleteNote}
@@ -881,7 +896,6 @@ function SidebarInner({
   activeId,
   error,
   fileInputRef,
-  onOpenSettings,
   onNewNote,
   onOpenNote,
   onDeleteNote,
@@ -900,7 +914,6 @@ function SidebarInner({
   activeId: string
   error: string
   fileInputRef: RefObject<HTMLInputElement | null>
-  onOpenSettings: () => void
   onNewNote: (folderId?: string) => void
   onOpenNote: (note: Note) => void
   onDeleteNote: (note: Note) => void
@@ -924,20 +937,6 @@ function SidebarInner({
         <div className="flex min-h-[44px] items-center gap-[7px] px-[5px] font-[650] text-sidebar-foreground">
           <img width="23" src="/mark.svg" alt="" className="w-[23px] shrink-0" />
           <span className="truncate">{t('Raasta Notes')}</span>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t('Settings')}
-                onClick={onOpenSettings}
-                className="ms-auto h-7 w-7 shrink-0 rounded-[5px] border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground max-[721px]:min-h-[34px] max-[721px]:w-[34px] [&_svg]:size-4 [&_svg]:stroke-[1.7]"
-              >
-                <SettingsIcon aria-hidden="true" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">{t('Settings')}</TooltipContent>
-          </Tooltip>
         </div>
 
         <Button

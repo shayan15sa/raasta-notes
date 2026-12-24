@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronUp, FolderOpen, FileText, Database, RefreshCw, X, Plus } from 'lucide-react'
 import { home, bookmarks, remember, type Bookmark } from './storage/registry'
@@ -10,10 +10,12 @@ export function WorkspaceMenu({
   current,
   activate,
   refresh,
+  action,
 }: {
   current: Bookmark
   activate: (item: Bookmark) => Promise<void>
   refresh: () => Promise<void>
+  action?: ReactNode
 }) {
   const t = useT()
   const entries = useLiveQuery(() => bookmarks.toArray()) ?? []
@@ -78,6 +80,7 @@ export function WorkspaceMenu({
             <RefreshCw />
           </Button>
         )}
+        {action}
       </div>
       {error && (
         <p role="alert" className="text-destructive">
