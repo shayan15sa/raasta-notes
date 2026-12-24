@@ -5,6 +5,7 @@ import { home, bookmarks, remember, type Bookmark } from './storage/registry'
 import { useT } from './i18n'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
 
 export function WorkspaceMenu({
   current,
@@ -69,6 +70,12 @@ export function WorkspaceMenu({
             <ChevronUp className="size-3.5 text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180 motion-reduce:transition-none" />
           </Button>
         </CollapsibleTrigger>
+        {(current.handle || action) && (
+          <Separator
+            orientation="vertical"
+            className="mx-0.5 shrink-0 self-center data-[orientation=vertical]:h-5"
+          />
+        )}
         {current.handle && (
           <Button
             variant="ghost"
@@ -76,6 +83,7 @@ export function WorkspaceMenu({
             aria-label={t('Refresh from disk')}
             title={t('Refresh from disk')}
             onClick={() => run(refresh)}
+            className="h-9 w-9 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4 [&_svg]:stroke-[1.7]"
           >
             <RefreshCw />
           </Button>

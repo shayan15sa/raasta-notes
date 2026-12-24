@@ -508,7 +508,7 @@ function Workspace({
               size="icon"
               aria-label={t('Settings')}
               onClick={handleOpenSettings}
-              className="h-8 w-8 shrink-0 rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground max-[721px]:min-h-[34px] max-[721px]:w-[34px] [&_svg]:size-4 [&_svg]:stroke-[1.7]"
+              className="h-9 w-9 shrink-0 rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground max-[721px]:min-h-[34px] max-[721px]:w-[34px] [&_svg]:size-4 [&_svg]:stroke-[1.7]"
             >
               <SettingsIcon aria-hidden="true" />
             </Button>
