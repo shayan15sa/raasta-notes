@@ -125,10 +125,7 @@ test('inline folder cancel, whole-area nested drops, and collapse animation', as
       () =>
         new Promise<string>((resolve) => {
           const onStart = (e: AnimationEvent) => {
-            if (
-              e.target instanceof Element &&
-              e.target.matches('[data-slot="collapsible-content"]')
-            ) {
+            if (e.target instanceof Element && e.target.matches('[data-slot="collapsible-content"]')) {
               clearTimeout(timer)
               document.removeEventListener('animationstart', onStart, true)
               resolve(e.animationName)
@@ -166,9 +163,7 @@ test('inline folder cancel, whole-area nested drops, and collapse animation', as
   await expect(outerContent).toHaveAttribute('data-state', 'open')
 })
 
-test('focus mode toggles Raasta obsidian preset without losing edits and persists', async ({
-  page,
-}) => {
+test('focus mode toggles Raasta obsidian preset without losing edits and persists', async ({ page }) => {
   await page.goto('/')
   const body = page.locator('.ProseMirror').first()
   await body.click()
@@ -208,4 +203,43 @@ test('focus mode toggles Raasta obsidian preset without losing edits and persist
   )
   await expect(page.locator('.rst-toolbar')).toBeVisible()
   await expect(page.locator('.rst-editor').first()).not.toHaveClass(/rst-preset-obsidian/)
+})
+
+test('drop Markdown files into a folder or the editor without replacing the open draft', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const title = page.getByLabel('Note title')
+  await title.fill('Draft')
+  await createFolder(page, 'Writing')
+  const files = await page.evaluateHandle(() => {
+    const data = new DataTransfer()
+    data.items.add(new File(['First body'], 'One.md'))
+    data.items.add(new File(['سلام'], 'Two.MARKDOWN'))
+    data.items.add(new File(['ignore'], 'Bad.png'))
+    return data
+  })
+  const folder = page.getByRole('button', { name: 'Writing', exact: true })
+  await folder.dispatchEvent('dragover', { dataTransfer: files })
+  await expect(page.getByText(/Drop to import Markdown/)).toContainText('Writing')
+  await folder.dispatchEvent('drop', { dataTransfer: files })
+  await expect(title).toHaveValue('Two')
+  await expect(page.getByLabel('Move to folder')).toContainText('Writing')
+  await expect(page.locator('.ProseMirror').first()).toContainText('سلام')
+  const nav = page.getByRole('navigation')
+  await expect(nav.getByText('One')).toBeVisible()
+  await expect(nav.getByText('Bad')).toHaveCount(0)
+  await nav.getByText('Draft').click()
+  const editor = page.locator('.ProseMirror').first()
+  await editor.click()
+  await page.keyboard.type('Keep this')
+  const one = await page.evaluateHandle(() => {
+    const data = new DataTransfer()
+    data.items.add(new File(['New body'], 'Three.md'))
+    return data
+  })
+  await editor.dispatchEvent('drop', { dataTransfer: one })
+  await expect(title).toHaveValue('Three')
+  await nav.getByText('Draft').click()
+  await expect(editor).toHaveText('Keep this')
 })

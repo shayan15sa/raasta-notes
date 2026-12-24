@@ -1,4 +1,13 @@
-import { useCallback, useContext, useEffect, useRef, useState, type RefObject } from 'react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type RefObject,
+} from 'react'
+import { hasInternalDragType } from './explorer-dnd'
 import { WorkspaceMenu } from './WorkspaceMenu'
 import { home, connect, type Bookmark } from './storage/registry'
 import type { Store, Snapshot } from './storage/store'
@@ -366,13 +375,50 @@ function Workspace({
     toast.success(w('Markdown exported'))
   }
 
-  function handleImport(file: File) {
+  const [dropFolder, setDropFolder] = useState<string | null>(null)
+
+  function handleImport(files: File[], folder = scope.folder) {
+    if (store.kind === 'file') {
+      toast.error(t('Open the containing folder to manage files.'))
+      return
+    }
     void change(async () => {
-      const data = await readMarkdown(file)
-      const created = await add(data.title, data.content)
-      toast.success(w('Markdown imported'))
-      return created
+      let last: Note | undefined
+      const failed: string[] = []
+      for (const file of files) {
+        try {
+          const data = await readMarkdown(file)
+          last = await add(data.title, data.content, folder)
+        } catch (error) {
+          failed.push(file.name + ' — ' + t(error instanceof Error ? error.message : 'Invalid file'))
+        }
+      }
+      if (last)
+        toast.success(
+          w('Markdown imported') + (files.length > 1 ? ' · ' + (files.length - failed.length) : ''),
+        )
+      if (failed.length) toast.error(w('Could not import files'), { description: failed.join(', ') })
+      return last
     })
+  }
+
+  function handleFileDrag(event: DragEvent<HTMLDivElement>) {
+    const transfer = event.dataTransfer
+    if (!transfer.types.includes('Files') || hasInternalDragType(transfer)) return
+    // Capture before the editor can insert the drop into the current document.
+    event.preventDefault()
+    event.stopPropagation()
+    const target = event.target as Element
+    const folder =
+      target.closest<HTMLElement>('[data-folder-group]')?.dataset.folderGroup ??
+      (target.closest('[data-tree-root]') ? '' : (scope.folder ?? ''))
+    if (event.type === 'drop') {
+      setDropFolder(null)
+      if (!switchingRef.current) handleImport(Array.from(transfer.files), folder)
+      return
+    }
+    transfer.dropEffect = store.kind === 'file' || switchingRef.current ? 'none' : 'copy'
+    setDropFolder(folder)
   }
 
   function requestDeleteNote(target: Note) {
@@ -502,12 +548,38 @@ function Workspace({
 
   return (
     <SidebarProvider
+      onDragOverCapture={handleFileDrag}
+      onDropCapture={handleFileDrag}
+      onDragLeaveCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropFolder(null)
+      }}
+      onDragEndCapture={() => setDropFolder(null)}
       open={open}
       onOpenChange={toggle}
       isMobile={isMobile}
       side={sidebarSide}
       className={`${styles.shell} font-sans`}
     >
+      {dropFolder !== null && (
+        <div className="pointer-events-none fixed inset-2 z-[80] flex items-end justify-center rounded-lg border-2 border-dashed border-primary bg-primary/5 p-6">
+          <div
+            role="status"
+            className="max-w-full truncate rounded-lg border border-border bg-popover px-4 py-2 text-sm text-popover-foreground shadow-md"
+          >
+            {store.kind === 'file' ? (
+              t('Open the containing folder to manage files.')
+            ) : (
+              <>
+                {w('Drop to import Markdown')} ·{' '}
+                <bdi>
+                  {folderPath(folderList, dropFolder) ||
+                    (item.id === home.id ? t('Browser') : item.name)}
+                </bdi>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {!isMobile && <Sidebar>{sidebarContent}</Sidebar>}
 
       {isMobile && (
@@ -831,7 +903,7 @@ function SidebarInner({
   onNewNote: (folderId?: string) => void
   onOpenNote: (note: Note) => void
   onDeleteNote: (note: Note) => void
-  onImport: (file: File) => void
+  onImport: (files: File[]) => void
 }) {
   const t = useT()
   const explorerProps = {
@@ -906,12 +978,13 @@ function SidebarInner({
         <input
           hidden
           type="file"
+          multiple
           accept=".md,.markdown,.txt"
           ref={fileInputRef}
           onChange={(e) => {
-            const file = e.target.files?.[0]
+            const files = Array.from(e.target.files ?? [])
             e.target.value = ''
-            if (file) onImport(file)
+            if (files.length) onImport(files)
           }}
         />
         <Button

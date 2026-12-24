@@ -17,6 +17,8 @@ const faWorkspace: Record<string, string> = {
   'Toggle notes (sidebar)': 'نمایش یا پنهان کردن پنل یادداشت‌ها',
   'Note deleted': 'یادداشت حذف شد',
   'Markdown imported': 'مارک‌داون درون‌ریزی شد',
+  'Drop to import Markdown': 'برای درون‌ریزی مارک‌داون رها کنید',
+  'Could not import files': 'درون‌ریزی فایل‌ها انجام نشد',
   'Markdown exported': 'مارک‌داون برون‌ریزی شد',
   'Delete note?': 'حذف یادداشت؟',
   'This note will be permanently deleted from this device.':
