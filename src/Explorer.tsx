@@ -824,7 +824,7 @@ export function Explorer({
         </Button>
       </div>
       <ScrollArea
-        className={`${s.tree} min-h-[100px] flex-1`}
+        className="min-h-[100px] flex-1"
         viewportClassName="[&>div]:!flex [&>div]:min-h-full [&>div]:!w-full [&>div]:!min-w-0 [&>div]:flex-col"
       >
         <ContextMenu>

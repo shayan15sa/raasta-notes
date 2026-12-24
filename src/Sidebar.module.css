@@ -2,11 +2,6 @@
   outline: none;
 }
 
-.tree {
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-}
-
 .chevron {
   width: 12px;
   height: 12px;

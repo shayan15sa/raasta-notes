@@ -170,7 +170,7 @@ function Appearance({ children, setLang }: { children: ReactNode; setLang: (v: L
               </div>
 
               <div
-                className={`${s.scrollArea} min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pb-6 max-[500px]:px-3.5`}
+                className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pb-6 max-[500px]:px-3.5"
               >
                 <TabsContent value="general" className="pt-1">
                   <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4">
