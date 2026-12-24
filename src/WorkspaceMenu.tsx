@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronDown, FolderOpen, FileText, Database, RefreshCw, X, Plus } from 'lucide-react'
+import { ChevronUp, FolderOpen, FileText, Database, RefreshCw, X, Plus } from 'lucide-react'
 import { home, bookmarks, remember, type Bookmark } from './storage/registry'
 import { useT } from './i18n'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Button } from '@/components/ui/button'
 
 export function WorkspaceMenu({
@@ -33,21 +34,39 @@ export function WorkspaceMenu({
       setBusy(false)
     }
   }
+  const alternatives = [home, ...entries].filter((item) => item.id !== current.id)
   const row =
-    'flex w-full min-w-0 items-center gap-2 rounded-md p-2 text-start hover:bg-accent disabled:opacity-50 cursor-pointer'
+    'h-auto w-full min-w-0 justify-start gap-[7px] rounded-[5px] border-0 bg-transparent px-[7px] py-[5px] text-start text-[13px] font-normal text-muted-foreground hover:bg-accent hover:text-foreground max-[721px]:min-h-[34px] [&_svg]:stroke-[1.7]'
   return (
-    <div className="shrink-0 border-t border-border pt-1 text-[13px] [&_svg]:size-4 [&_svg]:shrink-0">
-      <div className="flex items-center">
-        <button
-          className={row}
-          aria-label={t('Workspaces')}
-          aria-expanded={expanded}
-          onClick={() => toggle(!expanded)}
-        >
-          {current.handle ? <FolderOpen /> : <Database />}
-          <span className="flex-1 truncate">{current.id === home.id ? t('Browser') : current.name}</span>
-          <ChevronDown />
-        </button>
+    <Collapsible
+      open={expanded}
+      onOpenChange={toggle}
+      className="flex min-w-0 shrink-0 flex-col-reverse border-t border-border pt-1 text-[13px]"
+    >
+      <div className="flex items-center gap-1">
+        <CollapsibleTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="group h-9 min-w-0 flex-1 justify-start gap-2 rounded-md px-2 text-[13px] text-sidebar-foreground hover:bg-accent data-[state=open]:bg-accent has-[>svg]:px-2"
+            aria-label={t('Workspaces')}
+            title={t('Workspaces')}
+          >
+            <span className="grid size-6 shrink-0 place-items-center rounded-md bg-accent-soft text-primary [&_svg]:size-3.5">
+              {current.handle?.kind === 'file' ? (
+                <FileText />
+              ) : current.handle ? (
+                <FolderOpen />
+              ) : (
+                <Database />
+              )}
+            </span>
+            <span className="flex-1 truncate text-start">
+              {current.id === home.id ? t('Browser') : current.name}
+            </span>
+            <ChevronUp className="size-3.5 text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180 motion-reduce:transition-none" />
+          </Button>
+        </CollapsibleTrigger>
         {current.handle && (
           <Button
             variant="ghost"
@@ -65,13 +84,17 @@ export function WorkspaceMenu({
           {error}
         </p>
       )}
-      {expanded && (
-        <fieldset disabled={busy} className="max-h-[42dvh] overflow-auto">
-          {[home, ...entries].map((item) => (
+      <CollapsibleContent className="min-w-0">
+        <fieldset
+          disabled={busy}
+          className="mb-1.5 max-h-[42dvh] min-w-0 overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-sm"
+        >
+          {alternatives.map((item) => (
             <div key={item.id} className="flex items-center">
-              <button
-                className={row}
-                disabled={item.id === current.id}
+              <Button
+                variant="ghost"
+                size="sm"
+                className={`${row} flex-1`}
                 onClick={() => run(() => activate(item))}
               >
                 {item.handle?.kind === 'file' ? (
@@ -82,8 +105,8 @@ export function WorkspaceMenu({
                   <Database />
                 )}
                 <span className="truncate">{item.id === home.id ? t('Browser') : item.name}</span>
-              </button>
-              {item.handle && item.id !== current.id && (
+              </Button>
+              {item.handle && (
                 <Button
                   size="icon"
                   variant="ghost"
@@ -96,7 +119,10 @@ export function WorkspaceMenu({
               )}
             </div>
           ))}
-          <button
+          {alternatives.length > 0 && <div className="my-1 border-t border-border" />}
+          <Button
+            variant="ghost"
+            size="sm"
             className={row}
             onClick={() =>
               run(async () => {
@@ -110,10 +136,12 @@ export function WorkspaceMenu({
           >
             <Plus />
             {t('New browser workspace')}
-          </button>
+          </Button>
           {typeof window.showDirectoryPicker === 'function' ? (
             <>
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 className={row}
                 onClick={() =>
                   run(async () => {
@@ -124,8 +152,10 @@ export function WorkspaceMenu({
               >
                 <FolderOpen />
                 {t('Open local folder')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 className={row}
                 onClick={() =>
                   run(async () => {
@@ -142,7 +172,7 @@ export function WorkspaceMenu({
               >
                 <FileText />
                 {t('Open Markdown file')}
-              </button>
+              </Button>
             </>
           ) : (
             <p className="px-2 text-muted-foreground">
@@ -150,7 +180,7 @@ export function WorkspaceMenu({
             </p>
           )}
         </fieldset>
-      )}
-    </div>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
