@@ -255,6 +255,28 @@ test('folder icon picker supports searching Lucide icons, Emoji, persistence, an
   await expect(reloadedInfra.locator('.lucide-folder, .lucide-folder-open')).toBeVisible()
 })
 
+test('sidebar empty space right-click menu creates root folders and notes', async ({ page }) => {
+  await page.goto('/')
+  const emptySpace = page.locator('[data-tree-empty]')
+  await emptySpace.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'New folder' }).click()
+  const folderInput = page.getByLabel('Folder name')
+  await expect(folderInput).toBeFocused()
+  await folderInput.fill('Root folder')
+  await folderInput.press('Enter')
+  const folderBtn = page.getByRole('button', { name: 'Root folder', exact: true })
+  await expect(folderBtn).toBeVisible()
+
+  await emptySpace.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'New note' }).click()
+  await expect(page.getByLabel('Note title')).toHaveValue('')
+  await expect(page.getByLabel('Move to folder')).toContainText('Unfiled')
+
+  // Folder right-click still opens the folder menu instead of the empty-space menu
+  await folderBtn.click({ button: 'right' })
+  await expect(page.getByRole('menuitem', { name: 'New subfolder' })).toBeVisible()
+})
+
 test('drop Markdown files into a folder or the editor without replacing the open draft', async ({
   page,
 }) => {

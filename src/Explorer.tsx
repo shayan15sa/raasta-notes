@@ -827,37 +827,54 @@ export function Explorer({
         className={`${s.tree} min-h-[100px] flex-1`}
         viewportClassName="[&>div]:!flex [&>div]:min-h-full [&>div]:!w-full [&>div]:!min-w-0 [&>div]:flex-col"
       >
-        <nav
-          data-tree-root=""
-          data-drop-active={rootDropActive ? 'true' : undefined}
-          aria-label={t('Files')}
-          onDragOver={handleRootDragOver}
-          onDragLeave={handleRootDragLeave}
-          onDrop={handleRootDrop}
-          className={`flex min-h-full min-w-0 flex-1 flex-col rounded-[6px] pb-4 transition-[background-color,box-shadow] duration-150 ease-out motion-reduce:transition-none ${
-            rootDropActive ? s.rootDropActive : ''
-          }`}
-        >
-          {branch()}
-          {!visible.length && searching && (
-            <p className="m-0 px-[7px] py-2 text-[13px] text-muted-foreground">
-              {t('No matching notes')}
-            </p>
-          )}
-          <div className="flex min-h-[48px] flex-1 items-end px-2 pb-1">
-            {showRootHint && (
-              <span
-                className={`text-[11px] transition-opacity duration-150 motion-reduce:transition-none ${
-                  rootDropActive
-                    ? 'font-medium text-primary opacity-100'
-                    : 'text-muted-foreground opacity-70'
-                }`}
-              >
-                {et('Drop to move to root')}
-              </span>
-            )}
-          </div>
-        </nav>
+        <ContextMenu>
+          <ContextMenuTrigger asChild>
+            <nav
+              data-tree-root=""
+              data-drop-active={rootDropActive ? 'true' : undefined}
+              aria-label={t('Files')}
+              onDragOver={handleRootDragOver}
+              onDragLeave={handleRootDragLeave}
+              onDrop={handleRootDrop}
+              className={`flex min-h-full min-w-0 flex-1 flex-col rounded-[6px] pb-4 transition-[background-color,box-shadow] duration-150 ease-out motion-reduce:transition-none ${
+                rootDropActive ? s.rootDropActive : ''
+              }`}
+            >
+              {branch()}
+              {!visible.length && searching && (
+                <p className="m-0 px-[7px] py-2 text-[13px] text-muted-foreground">
+                  {t('No matching notes')}
+                </p>
+              )}
+              <div data-tree-empty="" className="flex min-h-[48px] flex-1 items-end px-2 pb-1">
+                {showRootHint && (
+                  <span
+                    className={`text-[11px] transition-opacity duration-150 motion-reduce:transition-none ${
+                      rootDropActive
+                        ? 'font-medium text-primary opacity-100'
+                        : 'text-muted-foreground opacity-70'
+                    }`}
+                  >
+                    {et('Drop to move to root')}
+                  </span>
+                )}
+              </div>
+            </nav>
+          </ContextMenuTrigger>
+          <ContextMenuContent onCloseAutoFocus={handleMenuCloseAutoFocus}>
+            <ContextMenuItem disabled={store.kind === 'file'} onSelect={() => newNote('')}>
+              <FilePlus2 />
+              <span>{t('New note')}</span>
+            </ContextMenuItem>
+            <ContextMenuItem
+              disabled={store.kind === 'file'}
+              onSelect={() => openFolderEditor({ id: '', name: '', parentId: '' }, true)}
+            >
+              <FolderPlus />
+              <span>{t('New folder')}</span>
+            </ContextMenuItem>
+          </ContextMenuContent>
+        </ContextMenu>
       </ScrollArea>
       {tags.length > 0 && (
         <div className="flex max-h-[24%] shrink-0 flex-wrap items-center gap-1 overflow-auto border-0 border-t border-solid border-border pt-2.5">
