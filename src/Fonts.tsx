@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge'
 import {
   useEffect,
   useId,
@@ -11,6 +12,9 @@ import {
 import Dexie, { type EntityTable } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, RotateCcw, Upload } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import styles from './Fonts.module.css'
 
 type Lang = 'en' | 'fa'
@@ -301,10 +305,10 @@ export function useFonts(lang: Lang): { family: string; panel: ReactNode } {
   }
 
   const panel = (
-    <div className={styles.panel}>
-      <p className={styles.intro}>{copy.intro}</p>
+    <div className="flex flex-col gap-3 font-sans text-[13px] leading-[1.45] text-foreground">
+      <p className="m-0 text-xs leading-relaxed text-muted-foreground">{copy.intro}</p>
 
-      <div className={styles.grid}>
+      <div className="flex flex-col gap-2.5">
         {(['en', 'fa'] as const).map((script) => {
           const rec = records.find((r) => r.script === script)
           const scriptCopy = copy.scripts[script]
@@ -330,27 +334,37 @@ export function useFonts(lang: Lang): { family: string; panel: ReactNode } {
           }
 
           return (
-            <section key={script} className={styles.card} aria-label={scriptCopy.label}>
-              <div className={styles.head}>
-                <div className={styles.labelWrap}>
-                  <label htmlFor={inputId} className={styles.label}>
-                    {scriptCopy.label}
-                  </label>
-                </div>
-                <span
-                  className={rec ? `${styles.badge} ${styles.badgeActive}` : styles.badge}
-                  title={badgeText}
+            <section
+              key={script}
+              aria-label={scriptCopy.label}
+              className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-solid border-border bg-muted p-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <Label
+                  htmlFor={inputId}
+                  className="min-w-0 truncate text-[13px] font-semibold text-foreground"
                 >
-                  {badgeText}
-                </span>
+                  {scriptCopy.label}
+                </Label>
+                <Badge
+                  variant="outline"
+                  title={badgeText}
+                  className={
+                    rec
+                      ? 'inline-flex max-w-[165px] shrink-0 items-center truncate rounded-full border border-solid border-[color-mix(in_srgb,var(--green)_35%,var(--line))] bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-primary'
+                      : 'inline-flex max-w-[165px] shrink-0 items-center truncate rounded-full border border-solid border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground'
+                  }
+                >
+                  <span className="truncate">{badgeText}</span>
+                </Badge>
               </div>
 
-              <form className={styles.form} onSubmit={onSubmit}>
-                <input
+              <form className="flex items-center gap-2" onSubmit={onSubmit}>
+                <Input
                   id={inputId}
                   type="text"
                   dir="auto"
-                  className={styles.input}
+                  className="h-8 min-w-0 flex-1 border-solid border-border bg-background text-xs text-foreground placeholder:text-muted-foreground/75"
                   value={drafts[script]}
                   placeholder={scriptCopy.placeholder}
                   disabled={isBusy}
@@ -360,13 +374,19 @@ export function useFonts(lang: Lang): { family: string; panel: ReactNode } {
                     if (status[script]) setStatus((s) => ({ ...s, [script]: undefined }))
                   }}
                 />
-                <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} disabled={isBusy}>
+                <Button
+                  type="submit"
+                  variant="default"
+                  size="sm"
+                  disabled={isBusy}
+                  className="h-8 shrink-0 border-0 bg-primary px-3 text-xs font-medium text-primary-foreground"
+                >
                   {copy.apply}
-                </button>
+                </Button>
               </form>
 
-              <div className={styles.actions}>
-                <div className={styles.uploadGroup}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex min-w-0 items-center gap-2">
                   <input
                     id={fileId}
                     type="file"
@@ -375,32 +395,41 @@ export function useFonts(lang: Lang): { family: string; panel: ReactNode } {
                     disabled={isBusy}
                     onChange={onFileChange}
                   />
-                  <label htmlFor={fileId} className={styles.btn}>
-                    <Upload aria-hidden="true" />
+                  <label
+                    htmlFor={fileId}
+                    className={`${styles.uploadLabel} inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-solid border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:border-subtle hover:bg-accent hover:text-accent-foreground`}
+                  >
+                    <Upload className="size-3.5 shrink-0" aria-hidden="true" />
                     {copy.upload}
                   </label>
-                  <span className={styles.hint}>{copy.hint}</span>
+                  <span className="text-[11px] text-muted-foreground">{copy.hint}</span>
                 </div>
 
                 {rec && (
-                  <button
+                  <Button
                     type="button"
-                    className={`${styles.btn} ${styles.btnGhost}`}
+                    variant="ghost"
+                    size="sm"
                     disabled={isBusy}
+                    className="h-8 shrink-0 gap-1.5 border-0 bg-transparent px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
                     onClick={() => void resetScript(script)}
                   >
-                    <RotateCcw aria-hidden="true" />
+                    <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
                     {copy.reset}
-                  </button>
+                  </Button>
                 )}
               </div>
 
               {msg && (
                 <p
                   role={msg.kind === 'error' ? 'alert' : 'status'}
-                  className={`${styles.feedback} ${msg.kind === 'error' ? styles.error : styles.ok}`}
+                  className={
+                    msg.kind === 'error'
+                      ? `m-0 text-xs leading-snug ${styles.errorText}`
+                      : 'm-0 inline-flex items-center gap-1.5 text-xs leading-snug text-primary'
+                  }
                 >
-                  {msg.kind === 'ok' && <Check aria-hidden="true" />}
+                  {msg.kind === 'ok' && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
                   <span>{msg.text}</span>
                 </p>
               )}
@@ -409,9 +438,9 @@ export function useFonts(lang: Lang): { family: string; panel: ReactNode } {
         })}
       </div>
 
-      <div className={styles.preview}>
-        <span className={styles.previewLabel}>{copy.previewLabel}</span>
-        <p className={styles.previewSample} style={{ fontFamily: family }}>
+      <div className="flex flex-col gap-1.5 rounded-lg border border-solid border-border bg-muted px-3 py-2.5">
+        <span className="text-[11px] font-medium text-muted-foreground">{copy.previewLabel}</span>
+        <p className="m-0 text-[15px] leading-relaxed text-foreground" style={{ fontFamily: family }}>
           {copy.previewText}
         </p>
       </div>

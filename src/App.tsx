@@ -8,6 +8,8 @@ import { RaastaEditor } from '@raasta/react'
 import { Metadata } from './Organize'
 import { emptyScope, folderPath, type Scope } from './organization'
 import { Reading } from './Reading'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import side from './Sidebar.module.css'
 import {
   BookOpen,
@@ -27,6 +29,12 @@ import { downloadMarkdown, readMarkdown } from './markdown'
 import styles from './App.module.css'
 
 const narrow = () => window.matchMedia('(max-width: 720px)').matches
+
+const topBtn =
+  'h-[30px] min-w-[30px] gap-1.5 rounded-md border-0 bg-transparent px-[7px] text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-[15px] [&_svg]:stroke-[1.75]'
+
+const topIconBtn =
+  'h-[30px] w-[30px] min-w-[30px] rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-[15px] [&_svg]:stroke-[1.75]'
 
 export function App() {
   const t = useT()
@@ -55,7 +63,10 @@ export function App() {
   }, [])
   if (!note)
     return (
-      <p role="status">
+      <p
+        role="status"
+        className="m-0 flex min-h-dvh items-center justify-center bg-background px-4 font-sans text-sm text-muted-foreground"
+      >
         {error
           ? t('Cannot open local storage. Check your browser storage permissions and reload.')
           : t('Opening notes…')}
@@ -145,7 +156,7 @@ function Workspace({
   }, [reading, read, toggle])
   const [error, setError] = useState('')
   const input = useRef<HTMLInputElement>(null)
-  const busy = useRef(false)
+  const [switching, setSwitching] = useState(false)
 
   async function add(title = '', content = '', folder = scope.folder) {
     const created = await createNote(title, content, folder, scope.tag ? [scope.tag] : [])
@@ -155,8 +166,8 @@ function Workspace({
   }
 
   async function change(action: () => Promise<Note | undefined>) {
-    if (busy.current) return
-    busy.current = true
+    if (switching) return
+    setSwitching(true)
     setError('')
     try {
       if (!(await draft.flush())) return
@@ -168,7 +179,7 @@ function Workspace({
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not complete the action.')
     } finally {
-      busy.current = false
+      setSwitching(false)
     }
   }
 
@@ -187,29 +198,47 @@ function Workspace({
   }
 
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} font-sans`}>
       {open && (
         <>
-          <button className={side.scrim} aria-label={t('Close notes')} onClick={() => toggle(false)} />
-          <aside className={side.sidebar}>
-            <div className={side.brand}>
-              <img width="32" src="/mark.svg" alt="" />
-              {t('Raasta Notes')}
-              <button title={t('Settings')} aria-label={t('Settings')} onClick={openSettings}>
+          <button
+            type="button"
+            aria-label={t('Close notes')}
+            onClick={() => toggle(false)}
+            className="hidden max-[721px]:block fixed inset-0 z-11 border-0 bg-black/40 p-0"
+          />
+          <aside className="flex w-[min(272px,88vw)] shrink-0 flex-col gap-2 overflow-auto border-0 border-e border-solid border-border bg-sidebar px-2.5 pb-3 text-[13px] text-sidebar-foreground max-[721px]:fixed max-[721px]:inset-y-0 max-[721px]:start-0 max-[721px]:end-auto max-[721px]:z-12">
+            <div className="flex min-h-[44px] items-center gap-[7px] px-[5px] font-[650] text-sidebar-foreground">
+              <img width="23" src="/mark.svg" alt="" className="w-[23px] shrink-0" />
+              <span className="truncate">{t('Raasta Notes')}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                title={t('Settings')}
+                aria-label={t('Settings')}
+                onClick={openSettings}
+                className="ms-auto h-7 w-7 shrink-0 rounded-[5px] border-0 bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground max-[721px]:min-h-[34px] max-[721px]:w-[34px] [&_svg]:size-4 [&_svg]:stroke-[1.7]"
+              >
                 <Settings />
-              </button>
+              </Button>
             </div>
-            <button className={side.primary} onClick={() => change(() => add())}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => change(() => add())}
+              className="h-[34px] w-full shrink-0 justify-center gap-[7px] rounded-md border border-solid border-border bg-background px-2.5 py-[7px] text-[13px] font-[550] text-foreground shadow-none hover:bg-accent hover:text-foreground [&_svg]:size-4 [&_svg]:stroke-[1.7]"
+            >
               <Plus />
               {t('New note')}
-            </button>
-            <label className={side.search}>
-              <Search />
-              <input
+            </Button>
+            <label className="flex shrink-0 items-center gap-[7px] rounded-md border border-solid border-border bg-background px-2.5 py-[7px] text-muted-foreground focus-within:border-primary">
+              <Search className="size-4 shrink-0 stroke-[1.7]" />
+              <Input
                 type="search"
                 placeholder={t('Search notes')}
                 value={query}
                 onChange={(e) => filter({ ...scope, query: e.target.value })}
+                className={`${side.searchInput} h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 text-[13px] text-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0`}
               />
             </label>
             <Explorer
@@ -226,7 +255,10 @@ function Workspace({
               }}
             />
             {error && (
-              <div className={styles.alert} role="alert">
+              <div
+                role="alert"
+                className="shrink-0 rounded-md border border-solid border-destructive/40 bg-destructive/10 px-3 py-2 text-[13px] leading-[1.4] text-foreground"
+              >
                 {t(error)}
               </div>
             )}
@@ -245,79 +277,118 @@ function Workspace({
                   })
               }}
             />
-            <button onClick={() => input.current?.click()}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => input.current?.click()}
+              className="h-auto w-full shrink-0 justify-start gap-[7px] rounded-[5px] border-0 bg-transparent px-[7px] py-[5px] text-start text-[13px] font-normal text-muted-foreground hover:bg-accent hover:text-foreground max-[721px]:min-h-[34px] [&_svg]:size-4 [&_svg]:stroke-[1.7]"
+            >
               <FileUp />
               {t('Import Markdown')}
-            </button>
+            </Button>
           </aside>
         </>
       )}
-      <main className={styles.page}>
-        <header className={styles.top}>
-          <button aria-label={t('Toggle notes')} onClick={() => toggle(!open)}>
+      <main
+        inert={switching}
+        aria-busy={switching}
+        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
+      >
+        <header className="flex min-h-[44px] shrink-0 items-center gap-0.5 border-0 border-b border-solid border-border px-3.5 py-1.5 text-muted-foreground max-[721px]:px-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('Toggle notes')}
+            onClick={() => toggle(!open)}
+            className={topIconBtn}
+          >
             <PanelLeft />
-          </button>
-          <div className={styles.path}>
+          </Button>
+          <div className="hidden min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap px-2 text-[13px] min-[851px]:block">
             <bdi>{folderPath(controls.folders, current.folderId)}</bdi>
             {current.folderId ? ' / ' : ''}
-            <bdi>{draft.title || t('Untitled')}</bdi>
+            <bdi className="font-medium text-foreground">{draft.title || t('Untitled')}</bdi>
           </div>
-          <span role="status">
+          <span
+            role="status"
+            className="ms-1.5 me-auto inline-flex min-w-0 items-center gap-[5px] overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted-foreground"
+          >
             {draft.status === 'saved' && (
               <>
-                <Check /> {t('Saved locally')}
+                <Check className="size-3.5 shrink-0 stroke-[1.75] text-primary" /> {t('Saved locally')}
               </>
             )}
             {draft.status === 'saving' && t('Saving…')}
           </span>
           {update && (
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() =>
                 change(async () => {
                   await update()
                   return undefined
                 })
               }
+              className={topBtn}
             >
               {t('Update app')}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             aria-label={reading ? t('Edit note') : t('Reading view')}
             title={t('Toggle reading view (Ctrl/⌘ E)')}
             onClick={() => read(!reading)}
+            className={topBtn}
           >
             {reading ? <Pencil /> : <BookOpen />}
-            <b>{reading ? t('Edit') : t('Read')}</b>
-          </button>
-          <button
+            <b className="font-medium max-[721px]:hidden">{reading ? t('Edit') : t('Read')}</b>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             aria-label={t('Export Markdown')}
             onClick={() => downloadMarkdown(draft.title, draft.getContent())}
+            className={topBtn}
           >
             <Download />
-            <b>{t('Export')}</b>
-          </button>
-          <button aria-label={t('Delete note')} onClick={remove}>
+            <b className="font-medium max-[721px]:hidden">{t('Export')}</b>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('Delete note')}
+            onClick={remove}
+            className={`${topIconBtn} hover:text-destructive`}
+          >
             <Trash2 />
-          </button>
+          </Button>
         </header>
         {((error && !open) || draft.status === 'conflict' || draft.status === 'error') && (
-          <div role="alert" className={styles.alert}>
+          <div
+            role="alert"
+            className="shrink-0 border-0 border-b border-solid border-destructive/40 bg-destructive/10 px-4 py-2 text-[13px] leading-[1.4] text-foreground"
+          >
             {t(error) ||
               (draft.status === 'conflict'
                 ? t('Changed in another tab. Export your draft before reloading.')
                 : t('Save failed. Export your draft to keep a copy.'))}
           </div>
         )}
-        <div className={styles.document}>
+        <div
+          className={`${styles.document} flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain bg-background`}
+        >
           {reading ? (
             <h1 className={styles.title} dir="auto">
               {draft.title || t('Untitled')}
             </h1>
           ) : (
-            <input
-              className={styles.title}
+            <Input
+              className={`${styles.title} h-auto rounded-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0`}
               dir="auto"
+              disabled={switching}
               aria-label={t('Note title')}
               placeholder={t('Untitled')}
               value={draft.title}

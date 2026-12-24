@@ -1,229 +1,40 @@
-.sidebar {
-  width: min(272px, 88vw);
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 10px 12px;
-  border-inline-end: 1px solid var(--line);
-  color: var(--ink-muted);
-  background: var(--sidebar-bg);
-  font-size: 13px;
-  overflow: auto;
-}
-.sidebar :is(button, input, select) {
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  min-width: 0;
-}
-.sidebar button,
-.brand,
-.row,
-.tools,
-.search,
-.actions,
-.tags {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.sidebar button {
-  cursor: pointer;
-  padding: 5px 7px;
-  border-radius: 5px;
-  text-align: start;
-}
-.sidebar button:hover,
-.row:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-.sidebar svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  stroke-width: 1.7;
-}
-.brand {
-  font-weight: 650;
-  color: var(--ink);
-  min-height: 44px;
-  padding-inline: 5px;
-}
-.brand img {
-  width: 23px;
-}
-.brand button {
-  margin-inline-start: auto;
-}
-.sidebar .primary,
-.search,
-.form input,
-.form select {
-  border: 1px solid var(--line);
-  background: var(--canvas);
-  border-radius: 6px;
-  padding: 7px 10px;
-}
-.sidebar .primary {
-  color: var(--ink);
-  justify-content: center;
-  font-weight: 550;
-}
-.search input {
-  flex: 1;
-  padding: 0;
+.searchInput:focus-visible {
   outline: none;
 }
-.search:focus-within {
-  border-color: var(--green);
-}
-.tools button:first-child,
-.tags strong {
-  margin-inline-end: auto;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.tools,
-.actions {
-  gap: 0;
-}
+
 .tree {
-  flex: 1;
-  min-height: 100px;
-  overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
-.row {
-  gap: 0;
-  border-radius: 5px;
-  position: relative;
-}
-.row button:first-child {
-  flex: 1;
-}
-.row[data-selected='true'] {
-  color: var(--ink);
-  background: var(--hover);
-}
-.row span,
-.file span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sidebar .chevron {
+
+.chevron {
   width: 12px;
+  height: 12px;
 }
+
 .chevron:dir(rtl) {
   transform: rotate(180deg);
 }
-button[aria-expanded='true'] .chevron {
+
+.row button[aria-expanded='true'] .chevron {
   transform: rotate(90deg);
 }
-.children {
-  margin-inline-start: 12px;
-  padding-inline-start: 5px;
-  border-inline-start: 1px solid var(--line);
-  min-width: 165px;
-}
+
 .actions {
-  display: none;
-}
-.actions button {
-  padding: 4px;
-}
-.actions button:last-child:hover {
-  color: #cc635b;
-}
-.actions svg {
-  width: 14px;
-}
-.row:is(:hover, :focus-within) .actions {
   display: flex;
+  visibility: hidden;
 }
-.sidebar .file {
-  width: 100%;
-  padding-inline-start: 26px;
+
+.row:is(:hover, :focus-within) .actions {
+  visibility: visible;
 }
-.file[aria-current='true'],
-.tags button[aria-pressed='true'] {
-  color: var(--green);
-  background: var(--green-soft);
-  font-weight: 550;
-}
-.form {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px;
-}
-.form :is(input, select) {
-  grid-column: 1/-1;
-  max-width: 100%;
-}
-.form button {
-  justify-content: center;
-  background: var(--hover);
-}
-.tags {
-  border-block-start: 1px solid var(--line);
-  padding-block-start: 10px;
-  flex-wrap: wrap;
-  gap: 4px;
-  max-height: 24%;
-  overflow: auto;
-  flex: none;
-}
-.tags strong {
-  width: 100%;
-  padding-inline: 6px;
-}
-.tags button {
-  overflow-wrap: anywhere;
-  display: block;
-  max-width: 100%;
-  font-size: 12px;
-  background: var(--hover);
-}
-.scrim {
-  display: none;
-}
+
 @media (hover: none), (max-width: 720px) {
   .actions {
-    display: flex;
+    visibility: visible;
   }
+
   .row {
     flex-wrap: wrap;
-  }
-  .row button:first-child {
-    min-width: 90px;
-  }
-  .sidebar button {
-    min-height: 34px;
-  }
-  .actions button {
-    padding: 6px;
-  }
-}
-@media (max-width: 720px) {
-  .sidebar,
-  .scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 12;
-  }
-  .sidebar {
-    inset-inline-end: auto;
-  }
-  .scrim {
-    display: block;
-    background: #0006;
-    border: 0;
-    z-index: 11;
   }
 }

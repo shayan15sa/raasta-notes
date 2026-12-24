@@ -1,0 +1,93 @@
+/*
+ * Keep Raasta's `@layer raasta` styles above Tailwind preflight (`base`)
+ * and below utility overrides (`utilities`).
+ */
+@layer theme, base, components, raasta, utilities;
+
+@import "tailwindcss" source(none);
+@source ".";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --canvas: #ffffff;
+  --sidebar-bg: #f7f8f5;
+  --ink: #1e2824;
+  --ink-muted: #5d6a64;
+  --ink-subtle: #86918b;
+  --line: #e9ebe7;
+  --hover: #f1f3ef;
+  --surface: #f7f8f5;
+  --code-bg: #f4f5f2;
+  --green: #215c4e;
+  --green-soft: #edf4f1;
+  --on-accent: #ffffff;
+  --destructive: #b93232;
+  --destructive-foreground: #ffffff;
+  --radius: 0.375rem;
+}
+
+@theme inline {
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-card: var(--canvas);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--canvas);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--green);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface);
+  --color-muted-foreground: var(--ink-muted);
+  --color-subtle: var(--ink-subtle);
+  --color-accent: var(--hover);
+  --color-accent-foreground: var(--ink);
+  --color-accent-soft: var(--green-soft);
+  --color-accent-soft-foreground: var(--green);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--green);
+  --color-code: var(--code-bg);
+  --color-sidebar: var(--sidebar-bg);
+  --color-sidebar-foreground: var(--ink);
+  --color-sidebar-primary: var(--green);
+  --color-sidebar-primary-foreground: var(--on-accent);
+  --color-sidebar-accent: var(--hover);
+  --color-sidebar-accent-foreground: var(--ink);
+  --color-sidebar-border: var(--line);
+  --color-sidebar-ring: var(--green);
+
+  --font-sans: var(--family, system-ui, -apple-system, sans-serif);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  /* Preserve native modal centering reset by Tailwind preflight. */
+  dialog:modal {
+    margin: auto;
+  }
+
+  /* Prevent Tailwind preflight block-media rules from disrupting inline editor/reader content. */
+  :where(.rst-content, .rst-editor, .ProseMirror, .cm-editor) :where(img, svg) {
+    display: inline;
+  }
+
+  /* Keep native nested list markers. Raasta overrides task items separately. */
+  :where(.rst-content, .ProseMirror) :is(ul, ol) {
+    list-style: revert;
+  }
+
+  /* Align browser selection surface with the active Raasta theme. */
+  ::selection {
+    background-color: var(--green-soft, #edf4f1);
+    color: var(--ink, #1e2824);
+  }
+}

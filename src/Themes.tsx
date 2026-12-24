@@ -1,5 +1,8 @@
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Check, Monitor, Moon, Pencil, Plus, Sun, Trash2, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import styles from './Themes.module.css'
 
 export type ThemeLang = 'en' | 'fa'
@@ -481,11 +484,15 @@ interface EditorDraft {
 
 function SwatchPreview({ colors }: { colors: ThemeColors }) {
   return (
-    <span className={styles.preview} style={{ borderColor: colors.line }} aria-hidden="true">
-      <span className={styles.previewSide} style={{ background: colors.sidebarBg }} />
-      <span className={styles.previewMain} style={{ background: colors.canvas }}>
-        <span className={styles.previewLine} style={{ background: colors.inkMuted }} />
-        <span className={styles.previewDot} style={{ background: colors.green }} />
+    <span
+      className="grid h-8 grid-cols-[28%_1fr] overflow-hidden rounded-[4px] border border-solid"
+      style={{ borderColor: colors.line }}
+      aria-hidden="true"
+    >
+      <span className="block h-full" style={{ background: colors.sidebarBg }} />
+      <span className="flex items-center gap-1 px-1.5" style={{ background: colors.canvas }}>
+        <span className="h-1 flex-1 rounded-full" style={{ background: colors.inkMuted }} />
+        <span className="size-2 shrink-0 rounded-full" style={{ background: colors.green }} />
       </span>
     </span>
   )
@@ -586,51 +593,75 @@ export function useTheme(lang: ThemeLang = 'en'): {
   }
 
   const panel: ReactNode = (
-    <div className={styles.panel}>
-      <div className={styles.section}>
-        <span className={styles.label}>{t.appearance}</span>
-        <div className={styles.segmented} role="group" aria-label={t.appearance}>
+    <div className="flex flex-col gap-5 text-start font-sans text-[13px] leading-snug text-foreground">
+      <div className="flex flex-col gap-2">
+        <span className="text-[13px] font-semibold text-foreground">{t.appearance}</span>
+        <div
+          role="group"
+          aria-label={t.appearance}
+          className="grid grid-cols-3 gap-1 rounded-lg border border-solid border-border bg-muted p-1"
+        >
           {(
             [
               { value: 'system', label: t.system, Icon: Monitor },
               { value: 'light', label: t.light, Icon: Sun },
               { value: 'dark', label: t.dark, Icon: Moon },
             ] as const
-          ).map(({ value, label, Icon }) => (
-            <button
-              key={value}
-              type="button"
-              className={styles.segBtn}
-              aria-pressed={state.mode === value}
-              onClick={() => setState((prev) => ({ ...prev, mode: value }))}
-            >
-              <Icon aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          ))}
+          ).map(({ value, label, Icon }) => {
+            const pressed = state.mode === value
+            return (
+              <Button
+                key={value}
+                type="button"
+                variant={pressed ? 'secondary' : 'ghost'}
+                size="sm"
+                aria-pressed={pressed}
+                onClick={() => setState((prev) => ({ ...prev, mode: value }))}
+                className={
+                  pressed
+                    ? 'h-7 min-w-0 justify-center gap-1.5 rounded-[5px] border-0 bg-background px-2 text-xs font-medium text-foreground shadow-[0_1px_2px_rgb(0_0_0_/_0.08)] hover:bg-background'
+                    : 'h-7 min-w-0 justify-center gap-1.5 rounded-[5px] border-0 bg-transparent px-2 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-foreground'
+                }
+              >
+                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{label}</span>
+              </Button>
+            )
+          })}
         </div>
       </div>
 
-      <div className={styles.section}>
-        <span className={styles.label}>{t.presets}</span>
-        <div className={styles.grid}>
+      <div className="flex flex-col gap-2">
+        <span className="text-[13px] font-semibold text-foreground">{t.presets}</span>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(124px,1fr))] gap-2">
           {PRESETS.map((preset) => {
             const isActive = active.id === preset.id
             const label = lang === 'fa' ? preset.nameFa : preset.name
             return (
-              <div key={preset.id} className={styles.swatchCard} data-active={isActive}>
+              <div
+                key={preset.id}
+                data-active={isActive}
+                className={
+                  isActive
+                    ? 'flex min-w-0 flex-col rounded-lg border border-solid border-primary bg-accent-soft p-1.5 transition-colors'
+                    : 'flex min-w-0 flex-col rounded-lg border border-solid border-border bg-muted p-1.5 transition-colors hover:border-subtle hover:bg-accent'
+                }
+              >
                 <button
                   type="button"
-                  className={styles.swatchSelect}
                   aria-pressed={isActive}
                   onClick={() => selectTheme(preset.id, preset.base)}
+                  className="flex w-full min-w-0 cursor-pointer flex-col gap-1.5 border-0 bg-transparent p-0 text-start font-[inherit] text-inherit"
                 >
                   <SwatchPreview colors={preset.colors} />
-                  <span className={styles.cardFooter}>
-                    <span className={styles.cardName}>{label}</span>
+                  <span className="flex min-w-0 items-center justify-between gap-1">
+                    <span className="truncate text-xs font-medium text-foreground">{label}</span>
                     {isActive && (
-                      <span className={styles.cardBadge} aria-label={t.active}>
-                        <Check aria-hidden="true" />
+                      <span
+                        className="inline-flex shrink-0 items-center text-primary"
+                        aria-label={t.active}
+                      >
+                        <Check className="size-3.5" aria-hidden="true" />
                       </span>
                     )}
                   </span>
@@ -641,59 +672,77 @@ export function useTheme(lang: ThemeLang = 'en'): {
         </div>
       </div>
 
-      <div className={styles.section}>
-        <div className={styles.sectionHead}>
-          <span className={styles.label}>{t.custom}</span>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-semibold text-foreground">{t.custom}</span>
           {!editor && (
-            <button type="button" className={styles.ghostBtn} onClick={startNew}>
-              <Plus aria-hidden="true" />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={startNew}
+              className="h-7 shrink-0 gap-1 border-solid border-border bg-muted px-2.5 text-xs font-medium text-foreground hover:border-subtle hover:bg-accent hover:text-accent-foreground"
+            >
+              <Plus className="size-3.5 shrink-0" aria-hidden="true" />
               <span>{t.newTheme}</span>
-            </button>
+            </Button>
           )}
         </div>
 
         {state.custom.length > 0 ? (
-          <div className={styles.grid}>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(124px,1fr))] gap-2">
             {state.custom.map((item) => {
               const isActive = active.id === item.id
               return (
-                <div key={item.id} className={styles.swatchCard} data-active={isActive}>
+                <div
+                  key={item.id}
+                  data-active={isActive}
+                  className={
+                    isActive
+                      ? 'flex min-w-0 flex-col gap-1.5 rounded-lg border border-solid border-primary bg-accent-soft p-1.5 transition-colors'
+                      : 'flex min-w-0 flex-col gap-1.5 rounded-lg border border-solid border-border bg-muted p-1.5 transition-colors hover:border-subtle hover:bg-accent'
+                  }
+                >
                   <button
                     type="button"
-                    className={styles.swatchSelect}
                     aria-pressed={isActive}
                     onClick={() => selectTheme(item.id, item.base)}
+                    className="flex w-full min-w-0 cursor-pointer flex-col border-0 bg-transparent p-0 text-start font-[inherit] text-inherit"
                   >
                     <SwatchPreview colors={item.colors} />
                   </button>
-                  <div className={styles.cardFooter}>
+                  <div className="flex min-w-0 items-center justify-between gap-1">
                     <button
                       type="button"
-                      className={styles.cardNameBtn}
                       aria-pressed={isActive}
                       onClick={() => selectTheme(item.id, item.base)}
+                      className="min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-start font-[inherit] text-xs font-medium text-foreground"
                     >
                       {item.name}
                     </button>
-                    <span className={styles.cardActions}>
-                      <button
+                    <span className="inline-flex shrink-0 items-center gap-0.5">
+                      <Button
                         type="button"
-                        className={styles.iconBtn}
+                        variant="ghost"
+                        size="icon"
                         aria-label={t.edit}
                         title={t.edit}
                         onClick={() => startEdit(item)}
+                        className="size-6 rounded border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
                       >
-                        <Pencil aria-hidden="true" />
-                      </button>
-                      <button
+                        <Pencil className="size-3" aria-hidden="true" />
+                      </Button>
+                      <Button
                         type="button"
-                        className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+                        variant="ghost"
+                        size="icon"
                         aria-label={t.del}
                         title={t.del}
                         onClick={() => deleteCustom(item.id)}
+                        className={`size-6 rounded border-0 bg-transparent text-muted-foreground hover:bg-accent ${styles.dangerHover}`}
                       >
-                        <Trash2 aria-hidden="true" />
-                      </button>
+                        <Trash2 className="size-3" aria-hidden="true" />
+                      </Button>
                     </span>
                   </div>
                 </div>
@@ -701,52 +750,73 @@ export function useTheme(lang: ThemeLang = 'en'): {
             })}
           </div>
         ) : (
-          !editor && <p className={styles.empty}>{t.noCustom}</p>
+          !editor && <p className="m-0 text-xs text-muted-foreground">{t.noCustom}</p>
         )}
 
         {editor && (
           <form
-            className={styles.editor}
+            className="flex flex-col gap-3 rounded-lg border border-solid border-border bg-muted p-3"
             onSubmit={(e) => {
               e.preventDefault()
               saveEditor()
             }}
           >
-            <div className={styles.editorTop}>
-              <input
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+              <Input
                 type="text"
-                className={styles.nameInput}
                 value={editor.name}
                 maxLength={48}
                 placeholder={t.themeName}
                 aria-label={t.themeName}
+                className="h-8 min-w-0 border-solid border-border bg-background text-xs text-foreground placeholder:text-muted-foreground/75"
                 onChange={(e) => setEditor((prev) => (prev ? { ...prev, name: e.target.value } : prev))}
               />
-              <div className={styles.polarity} role="group" aria-label={t.appearance}>
-                <button
+              <div
+                role="group"
+                aria-label={t.appearance}
+                className="inline-flex shrink-0 gap-0.5 rounded-md border border-solid border-border bg-background p-0.5"
+              >
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon"
                   aria-pressed={editor.base === 'light'}
                   aria-label={t.light}
                   title={t.light}
                   onClick={() => setEditor((prev) => (prev ? { ...prev, base: 'light' } : prev))}
+                  className={
+                    editor.base === 'light'
+                      ? 'size-7 rounded-[4px] border-0 bg-accent-soft text-primary hover:bg-accent-soft hover:text-primary'
+                      : 'size-7 rounded-[4px] border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
+                  }
                 >
-                  <Sun aria-hidden="true" />
-                </button>
-                <button
+                  <Sun className="size-3.5" aria-hidden="true" />
+                </Button>
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon"
                   aria-pressed={editor.base === 'dark'}
                   aria-label={t.dark}
                   title={t.dark}
                   onClick={() => setEditor((prev) => (prev ? { ...prev, base: 'dark' } : prev))}
+                  className={
+                    editor.base === 'dark'
+                      ? 'size-7 rounded-[4px] border-0 bg-accent-soft text-primary hover:bg-accent-soft hover:text-primary'
+                      : 'size-7 rounded-[4px] border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
+                  }
                 >
-                  <Moon aria-hidden="true" />
-                </button>
+                  <Moon className="size-3.5" aria-hidden="true" />
+                </Button>
               </div>
             </div>
 
-            <div className={styles.colorGrid}>
+            <div className="grid grid-cols-2 gap-1.5">
               {COLOR_KEYS.map((key) => (
-                <label key={key} className={styles.colorRow}>
+                <Label
+                  key={key}
+                  className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md border border-solid border-border bg-background px-2 py-1.5 font-normal transition-colors hover:border-subtle"
+                >
                   <input
                     type="color"
                     className={styles.colorInput}
@@ -761,23 +831,42 @@ export function useTheme(lang: ThemeLang = 'en'): {
                       )
                     }}
                   />
-                  <span className={styles.colorMeta}>
-                    <span className={styles.colorLabel}>{t.colors[key]}</span>
-                    <span className={styles.colorHex}>{editor.colors[key]}</span>
+                  <span className="flex min-w-0 flex-col leading-tight">
+                    <span className="truncate text-[11px] font-medium text-foreground">
+                      {t.colors[key]}
+                    </span>
+                    <span
+                      dir="ltr"
+                      className="text-start font-mono text-[10px] tabular-nums text-muted-foreground"
+                    >
+                      {editor.colors[key]}
+                    </span>
                   </span>
-                </label>
+                </Label>
               ))}
             </div>
 
-            <div className={styles.editorActions}>
-              <button type="button" className={styles.ghostBtn} onClick={() => setEditor(null)}>
-                <X aria-hidden="true" />
+            <div className="flex items-center justify-end gap-2 pt-0.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setEditor(null)}
+                className="h-8 gap-1.5 border-0 bg-transparent px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <X className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{t.cancel}</span>
-              </button>
-              <button type="submit" className={styles.primaryBtn} disabled={!editor.name.trim()}>
-                <Check aria-hidden="true" />
+              </Button>
+              <Button
+                type="submit"
+                variant="default"
+                size="sm"
+                disabled={!editor.name.trim()}
+                className="h-8 gap-1.5 border-0 bg-primary px-3 text-xs font-medium text-primary-foreground"
+              >
+                <Check className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{t.save}</span>
-              </button>
+              </Button>
             </div>
           </form>
         )}

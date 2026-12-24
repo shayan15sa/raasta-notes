@@ -75,3 +75,36 @@ Under Custom choose New to copy the current palette, name it, adjust colors
 and save. Fonts can use installed family names or local WOFF2, WOFF or TTF
 files up to 20 MB each. English and Persian selections apply independently
 to mixed text. Preferences and font files stay in this browser profile.
+
+## UI conventions
+
+Shared shadcn/ui components live in `src/components/ui`. Use the
+`@/` alias for imports from `src`. Prefer the shared controls for common
+actions and fields. For example, a compact toolbar action can use
+
+```tsx
+import { Button } from '@/components/ui/button'
+
+<Button variant="ghost" size="sm" onClick={openSettings}>
+  {t('Settings')}
+</Button>
+```
+
+Tailwind utilities should refer to semantic colors so that the same controls
+work across saved user themes. The values come from the active palette in
+`Themes.tsx` and are mapped in `src/index.css`.
+
+| Utility | Palette variable | Intended use |
+| --- | --- | --- |
+| `bg-background` | `--canvas` | Writing surface |
+| `bg-sidebar` | `--sidebar-bg` | Explorer |
+| `text-foreground` | `--ink` | Primary text |
+| `text-muted-foreground` | `--ink-muted` | Metadata and secondary actions |
+| `bg-primary` | `--green` | Active palette accent |
+| `border-border` | `--line` | Dividers |
+
+Use logical spacing for layout direction, keep document direction independent
+of the shell, and leave typography inside Raasta under the editor's control.
+Before updating a shared component, run the production build and browser
+tests. The layout tests check alignment, keyboard focus, RTL and Markdown
+rendering in both writing and reading views.

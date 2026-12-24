@@ -17,6 +17,7 @@ test('nested folder tree, collapse, move and promote children', async ({ page })
   await button('New note').click()
   await page.getByLabel('Note title').fill('Outline')
   await expect(button('Outline')).toBeVisible()
+  await expect(page.getByLabel('Note title')).toHaveValue('Outline')
   await expect(page.getByLabel('Move to folder').locator('option:checked')).toHaveText(
     'Work / Docs / Project',
   )
@@ -35,6 +36,7 @@ test('nested folder tree, collapse, move and promote children', async ({ page })
   await expect(page.getByLabel('Move to folder').locator('option:checked')).toHaveText('Project')
   await page.reload()
   await expect(button('Outline')).toBeVisible()
+  await expect(page.getByLabel('Note title')).toHaveValue('Outline')
 })
 
 test('custom dark theme, fonts, Persian and layout persist', async ({ page }) => {
