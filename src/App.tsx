@@ -40,6 +40,7 @@ import { Reading } from './Reading'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Separator } from '@/components/ui/separator'
 import {
   Sidebar,
   SidebarContent,
@@ -699,17 +700,21 @@ function Workspace({
             {headerStatus === 'saving' && <span className="truncate">{t('Saving…')}</span>}
           </span>
 
+          <Separator
+            orientation="vertical"
+            className="mx-1.5 shrink-0 self-center bg-[color-mix(in_srgb,var(--ink)_24%,transparent)] data-[orientation=vertical]:h-4"
+          />
+
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon"
                 aria-label={reading ? t('Edit note') : t('Reading view')}
                 onClick={() => read(!reading)}
-                className={topBtn}
+                className={topIconBtn}
               >
                 {reading ? <Pencil aria-hidden="true" /> : <BookOpen aria-hidden="true" />}
-                <b className="font-medium max-[721px]:hidden">{reading ? t('Edit') : t('Read')}</b>
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">{t('Toggle reading view (Ctrl/⌘ E)')}</TooltipContent>
@@ -719,7 +724,7 @@ function Workspace({
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon"
                 aria-label={w('Focus mode')}
                 aria-pressed={focusMode}
                 onClick={() => {
@@ -728,12 +733,11 @@ function Workspace({
                   setHeaderRevealed(false)
                   if (next && reading) read(false)
                 }}
-                className={`${topBtn} ${
+                className={`${topIconBtn} ${
                   focusMode ? 'bg-accent-soft text-primary hover:bg-accent-soft hover:text-primary' : ''
                 }`}
               >
                 <Focus aria-hidden="true" />
-                <b className="font-medium max-[721px]:hidden">{w('Focus')}</b>
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">{w('Toggle focus mode')}</TooltipContent>
@@ -743,18 +747,12 @@ function Workspace({
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon"
                 aria-label={w('Quick switch')}
                 onClick={() => setCommandOpen(true)}
-                className={`${topBtn} max-[721px]:w-[30px] max-[721px]:px-0`}
+                className={topIconBtn}
               >
                 <CommandIcon aria-hidden="true" />
-                <kbd
-                  dir="ltr"
-                  className="hidden rounded border border-solid border-border bg-muted px-1 py-0 text-[10px] leading-[1.5] font-medium text-muted-foreground tabular-nums min-[900px]:inline-block"
-                >
-                  {shortcutModifier}K
-                </kbd>
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">{w('Quick switch (Ctrl/⌘ K)')}</TooltipContent>
@@ -780,14 +778,13 @@ function Workspace({
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon"
                 disabled={!note.id}
                 aria-label={t('Export Markdown')}
                 onClick={handleExport}
-                className={topBtn}
+                className={topIconBtn}
               >
                 <Download aria-hidden="true" />
-                <b className="font-medium max-[721px]:hidden">{t('Export')}</b>
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">{t('Export Markdown')}</TooltipContent>
