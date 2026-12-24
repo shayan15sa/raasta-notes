@@ -180,8 +180,6 @@ test('focus mode toggles Raasta obsidian preset without losing edits and persist
   await expect(focusBtn).toHaveAttribute('aria-pressed', 'true')
   await expect(editorRoot).toHaveClass(/rst-preset-obsidian/)
   await expect(page.locator('.rst-toolbar')).toHaveCount(0)
-  await body.click()
-  await page.mouse.move(600, 400)
   const header = page.locator('main > header')
   await expect(header).toHaveAttribute('data-focus-hidden', 'true')
   await expect.poll(async () => (await header.boundingBox())?.y ?? 0).toBeLessThanOrEqual(-40)

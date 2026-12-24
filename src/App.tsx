@@ -50,7 +50,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   CommandDialog,
   CommandEmpty,
@@ -159,7 +159,7 @@ export function App() {
     )
 
   return (
-    <TooltipProvider delayDuration={350} skipDelayDuration={120}>
+    <>
       <Workspace
         key={session.item.id}
         {...session}
@@ -170,7 +170,7 @@ export function App() {
         update={update ? () => updateServiceWorker(true) : undefined}
       />
       <Toaster />
-    </TooltipProvider>
+    </>
   )
 }
 
@@ -728,11 +728,18 @@ function Workspace({
                 size="icon"
                 aria-label={w('Focus mode')}
                 aria-pressed={focusMode}
-                onClick={() => {
+                onClick={(e) => {
                   const next = !focusMode
+                  if (headerHideTimerRef.current !== null) {
+                    window.clearTimeout(headerHideTimerRef.current)
+                    headerHideTimerRef.current = null
+                  }
                   setFocusMode(next)
                   setHeaderRevealed(false)
-                  if (next && reading) read(false)
+                  if (next) {
+                    e.currentTarget.blur()
+                    if (reading) read(false)
+                  }
                 }}
                 className={`${topIconBtn} ${
                   focusMode ? 'bg-accent-soft text-primary hover:bg-accent-soft hover:text-primary' : ''
