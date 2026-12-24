@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SharedWithMe } from './Collaboration'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -249,6 +250,7 @@ export function CloudDialog({
                     {t('Create workspace')}
                   </Button>
                 </form>
+                <SharedWithMe url={account.session.url} token={account.session.token} />
               </>
             )}
             {error && <p role="alert" className="text-sm text-destructive">{t(error)}</p>}

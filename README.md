@@ -64,6 +64,28 @@ the same tab and edits merge on reconnect. After logout, sign back in to
 resume any pending edits. An unencrypted copy remains in IndexedDB. Use a
 trusted browser profile.
 
+### Live collaboration
+
+Both people need accounts on the same Raasta Cloud server. Confirm the
+recipient's account with them first. The server does not verify email addresses.
+
+1. In your private cloud workspace open a note, choose **Share notes** and
+   enter the other account's email. Select **Viewer** (default) or **Editor**
+   and click **Invite**. Choose **Open live editor** to join the session.
+2. The recipient opens **Workspaces → Cloud account → Shared with me** and
+   selects the note. Refresh invitations if the dialog was already open.
+   Invitations are in-app only.
+3. Use the live Markdown editor to see other participants, their cursors
+   and the rendered preview. The owner can also edit in the regular editor.
+   Changes sync to the original note even while the owner is away.
+
+The title is visible to invitees. Only the owner can change it or manage
+access. Other notes, folders and tags stay private. Live editing pauses
+offline and resumes on reconnect. Wait for sync before leaving the session.
+Changing a role ends that participant's session. Reopen to use the new role.
+Removing access or deleting the note stops future live access. Readers may
+retain copies. Public snapshots have their own links and permissions.
+
 ### Publishing a note
 
 In a private workspace choose **Share notes → Publish snapshot**. Copy

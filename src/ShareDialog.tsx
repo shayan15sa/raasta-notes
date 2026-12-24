@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from 'react'
+import { LiveAccess } from './Collaboration'
 import { Copy, Link2, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,7 +21,7 @@ import type { CloudConnection } from './storage/cloud'
 const copy = {
   en: {
     trigger: 'Share notes',
-    title: 'Share snapshots',
+    title: 'Share note',
     description:
       'Anyone with the link can read the published snapshot. Publish again to include edits at the same link. Deleting a note leaves its link active until you revoke it here.',
     publish: 'Publish snapshot',
@@ -41,7 +42,7 @@ const copy = {
   },
   fa: {
     trigger: 'اشتراک‌گذاری یادداشت‌ها',
-    title: 'اشتراک‌گذاری نسخه‌ها',
+    title: 'اشتراک‌گذاری یادداشت',
     description:
       'هرکس پیوند را داشته باشد می‌تواند نسخهٔ منتشرشده را بخواند. برای نمایش ویرایش‌ها در همان پیوند، دوباره منتشر کنید. پس از حذف یادداشت، پیوند تا زمانی که آن را در اینجا لغو کنید فعال می‌ماند.',
     publish: 'انتشار نسخه',
@@ -206,9 +207,11 @@ function ShareManager({ cloud, workspaceId, note }: Props & { workspaceId: strin
         </DialogClose>
         <DialogHeader className="pe-9">
           <DialogTitle>{labels.title}</DialogTitle>
-          <DialogDescription className="leading-relaxed">{labels.description}</DialogDescription>
+          <DialogDescription className="sr-only">{labels.trigger}</DialogDescription>
         </DialogHeader>
 
+        {note && <LiveAccess key={note.id} cloud={cloud} note={note} />}
+        <p className="text-xs leading-relaxed text-muted-foreground">{labels.description}</p>
         {note ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted px-3 py-2.5">
             <bdi className="min-w-0 flex-1 truncate font-medium" title={note.title}>
