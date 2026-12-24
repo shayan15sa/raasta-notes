@@ -7,6 +7,20 @@ export const LanguageContext = createContext<Language>('en')
 const fa: Record<string, string> = {
   'Unsaved edits. Discard and switch workspaces?':
     'تغییرات ذخیره نشده‌اند. کنار گذاشته شوند و فضای کاری تغییر کند؟',
+  'Open cloud workspace': 'باز کردن فضای کاری ابری',
+  'Everyone with the key can edit all notes in this workspace. A copy stays on this device.':
+    'هرکس کلید را داشته باشد می‌تواند تمام یادداشت‌های این فضا را ویرایش کند. یک نسخه در این دستگاه می‌ماند.',
+  'Sync server': 'سرور همگام‌سازی',
+  'Workspace key': 'کلید فضای کاری',
+  'Use wss:// or a local ws:// address.': 'از نشانی wss:// یا نشانی محلی ws:// استفاده کنید.',
+  'Cannot reach sync server.': 'اتصال به سرور همگام‌سازی ممکن نیست.',
+  'Access denied': 'دسترسی رد شد',
+  'Connecting…': 'در حال اتصال…',
+  'Syncing…': 'در حال همگام‌سازی…',
+  Connected: 'متصل',
+  Offline: 'آفلاین',
+  Connect: 'اتصال',
+  'Delete on all devices?': 'از همهٔ دستگاه‌ها حذف شود؟',
   Workspaces: 'فضاهای کاری',
   Browser: 'مرورگر',
   'Open local folder': 'باز کردن پوشه محلی',

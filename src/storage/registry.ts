@@ -1,11 +1,13 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { browserStore } from '../db'
 import { fileStore, type LocalHandle } from './files'
+import type { CloudConnection } from './cloud'
 import type { Store } from './store'
 
 export interface Bookmark {
   id: string
   name: string
+  cloud?: CloudConnection
   handle?: LocalHandle
   icon?: string
 }
@@ -41,6 +43,10 @@ export const home: Bookmark = { id: 'home', name: 'Browser' }
 const browsers = new Map<string, Store>()
 
 export async function connect(item: Bookmark) {
+  if (item.cloud) {
+    const { connectCloud } = await import('./cloud')
+    return connectCloud(item.id, item.cloud)
+  }
   if (item.handle) {
     const options = { mode: 'readwrite' } as const
     if (

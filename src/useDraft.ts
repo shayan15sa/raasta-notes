@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Save } from './storage/store'
+import type { Save, LiveEditor } from './storage/store'
 import { type Note } from './db'
 
 export type DraftStatus = 'saved' | 'saving' | 'error' | 'conflict'
@@ -16,7 +16,7 @@ export interface UseDraftResult {
 const DEBOUNCE_MS = 500
 const MAX_WAIT_MS = 2000
 
-export function useDraft(note: Note, save: Save): UseDraftResult {
+export function useDraft(note: Note, save: Save | LiveEditor): UseDraftResult {
   const [title, setTitleState] = useState(note.title)
   const [status, setStatusState] = useState<DraftStatus>('saved')
 
@@ -55,6 +55,7 @@ export function useDraft(note: Note, save: Save): UseDraftResult {
   const drain = useCallback(
     async (onDone: () => void): Promise<boolean> => {
       try {
+        if (typeof save !== 'function') return !conflictRef.current
         while (savedSeqRef.current < editSeqRef.current) {
           clearTimers()
           if (conflictRef.current) {
@@ -200,5 +201,31 @@ export function useDraft(note: Note, save: Save): UseDraftResult {
     }
   }, [clearTimers, flush])
 
+  // The cloud editor writes each change to Y.Text immediately. Debouncing
+  // a whole Markdown string would overwrite edits received in the meantime.
+  if (typeof save !== 'function') {
+    if (!conflictRef.current) {
+      titleRef.current = note.title
+      contentRef.current = note.content
+    }
+    const edit = (field: 'title' | 'content', value: string) => {
+      // ProseMirror may emit several edits before React renders the next
+      // snapshot. Advance the local baseline after every successful edit.
+      const base = { ...note, title: titleRef.current, content: contentRef.current }
+      if (field === 'title') titleRef.current = value
+      else contentRef.current = value
+      if (!conflictRef.current && save.edit(base, field, value)) return
+      conflictRef.current = true
+      setTitleState(titleRef.current)
+      updateStatus('conflict')
+    }
+    return {
+      title: conflictRef.current ? title : note.title,
+      setTitle: v => edit('title', v),
+      setContent: v => edit('content', v),
+      getContent: () => conflictRef.current ? contentRef.current : note.content,
+      status, flush,
+    }
+  }
   return { title, setTitle, setContent, status, flush, getContent }
 }

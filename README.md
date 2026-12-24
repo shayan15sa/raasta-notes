@@ -44,8 +44,29 @@ docker run --rm -p 8080:80 raasta-notes
 ```
 
 Open http://localhost:8080 or put the container behind an HTTPS reverse proxy
-at the root of a dedicated origin. Nginx serves static assets only. There is
-no account, sync service, or server-side storage in this version.
+at the root of a dedicated origin. Nginx serves static assets only. Cloud sync uses the separate Raasta Cloud service.
+
+## Cloud workspace preview
+
+Start Raasta Cloud and choose **Workspaces → Open cloud workspace**.
+Use `ws://localhost:1234` for the local Compose setup or a trusted
+`wss://` endpoint. Enter the server's SYNC_KEY. The first connection
+requires network access. Reopen with the same address and key after
+reload, even offline. The key stays in memory during the session.
+
+This opens a separate workspace. Existing browser and disk notes stay
+local. Import Markdown into Cloud to share it. Every device with the key
+can edit and permanently delete every cloud note. An unencrypted copy
+stays in IndexedDB. Use a trusted browser profile.
+
+Titles, Markdown, folders and tags sync. Pins and preferences stay local.
+The editor transmits incremental text changes. Remote edits may reposition
+the caret. Concurrent formatting changes may require manual cleanup.
+There are no live cursors or per-note share links in this iteration.
+
+For the optional two-device Playwright test, build Notes and run
+`pnpm e2e cloud` with TEST_SYNC_URL and TEST_SYNC_KEY exported for a
+disposable Raasta Cloud instance. The test writes notes to that instance.
 
 ## Organizing and reading
 

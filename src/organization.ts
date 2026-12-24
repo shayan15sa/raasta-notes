@@ -33,7 +33,7 @@ export function matches(note: Note, scope: Scope) {
 // A file-backed implementation can map folder identities to directories
 // and choose where to store tags without changing the controls.
 export interface OrganizationStore {
-  kind?: 'browser' | 'directory' | 'file'
+  kind?: 'cloud' | 'browser' | 'directory' | 'file'
   saveFolder(name: string, id?: string, parentId?: string): Promise<string>
   removeFolder(id: string): Promise<void>
   setFolderIcon?(id: string, icon?: string): Promise<void>

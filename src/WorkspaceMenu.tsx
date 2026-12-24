@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronUp, FolderOpen, FileText, Database, RefreshCw, Smile, X, Plus } from 'lucide-react'
+import { CloudDialog } from './CloudDialog'
+import { Cloud, ChevronUp, FolderOpen, FileText, Database, RefreshCw, Smile, X, Plus } from 'lucide-react'
 import {
   home,
   bookmarks,
@@ -37,6 +38,7 @@ export function WorkspaceMenu({
   const t = useT()
   const et = useExplorerT()
   const entries = useLiveQuery(() => bookmarks.toArray()) ?? []
+  const [cloudOpen, setCloudOpen] = useState(false)
   const [expanded, toggle] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -51,7 +53,9 @@ export function WorkspaceMenu({
   const labelFor = (item: Bookmark) => (item.id === home.id ? t('Browser') : item.name)
 
   const fallbackFor = (item: Bookmark, className = 'size-4 shrink-0 stroke-[1.7]') =>
-    item.handle?.kind === 'file' ? (
+    item.cloud ? (
+      <Cloud className={className} />
+    ) : item.handle?.kind === 'file' ? (
       <FileText className={className} />
     ) : item.handle ? (
       <FolderOpen className={className} />
@@ -88,7 +92,7 @@ export function WorkspaceMenu({
     >
       <div className="flex items-center gap-1">
         <ContextMenu>
-          <ContextMenuTrigger asChild>
+          <ContextMenuTrigger asChild disabled={!!current.cloud}>
             <div className="flex min-w-0 flex-1">
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -233,6 +237,12 @@ export function WorkspaceMenu({
             <Plus />
             {t('New browser workspace')}
           </Button>
+          {!current.cloud && (
+            <Button variant="ghost" size="sm" className={row} onClick={() => setCloudOpen(true)}>
+              <Cloud />
+              {t('Open cloud workspace')}
+            </Button>
+          )}
           {typeof window.showDirectoryPicker === 'function' ? (
             <>
               <Button
@@ -277,6 +287,7 @@ export function WorkspaceMenu({
           )}
         </fieldset>
       </CollapsibleContent>
+      {cloudOpen && <CloudDialog close={() => setCloudOpen(false)} activate={activate} />}
       <IconPickerDialog
         target={iconTarget}
         description={et('Choose an icon or emoji for this workspace.')}

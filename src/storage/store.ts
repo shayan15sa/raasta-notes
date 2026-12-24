@@ -7,18 +7,22 @@ export type Save = (
   title: string,
   content: string,
 ) => Promise<number | 'conflict'>
+export interface LiveEditor {
+  edit(note: Note, field: 'title' | 'content', value: string): boolean
+}
 export interface Snapshot {
+  sync?: 'Connecting…' | 'Connected' | 'Offline' | 'Access denied' | 'Syncing…'
   notes: Note[]
   folders: Folder[]
 }
 export interface Store extends OrganizationStore {
   name: string
-  kind: 'browser' | 'directory' | 'file'
+  kind: 'cloud' | 'browser' | 'directory' | 'file'
   subscribe: (listener: (snapshot: Snapshot) => void) => () => void
   refresh(): Promise<Snapshot>
   get(id: string): Promise<Note | undefined>
   create(title?: string, content?: string, folder?: string, tags?: string[]): Promise<Note>
-  save: Save
+  save: Save | LiveEditor
   remove(target: Note, active?: { title: string; content: string }): Promise<void>
   rename?(note: Note, name: string): Promise<Note>
 }

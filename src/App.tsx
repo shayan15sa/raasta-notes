@@ -222,7 +222,8 @@ function Workspace({
   const notes = snapshot.notes
   const folders = snapshot.folders
   const folderList = [...folders].sort((a, b) => a.name.localeCompare(b.name))
-  const local = store.kind !== 'browser'
+  const local = store.kind === 'file' || store.kind === 'directory'
+  const cloud = store.kind === 'cloud'
   const tags = [...new Set(notes.flatMap((n) => n.tags ?? []))].sort()
   if (scope.tag && !tags.includes(scope.tag)) tags.push(scope.tag)
   const current = notes.find((n) => n.id === note.id) ?? note
@@ -255,6 +256,11 @@ function Workspace({
 
   const headerTitle = draftMeta.noteId === note.id ? draftMeta.title : note.title
   const headerStatus = draftMeta.noteId === note.id ? draftMeta.status : 'saved'
+
+  useEffect(() => {
+    if (!cloud || switchingRef.current || draftRef.current?.status === 'conflict') return
+    if (!notes.some(n => n.id === note.id)) select(notes[0] ?? emptyNote)
+  }, [cloud, notes, note.id, select])
 
   if (!note.id) draftRef.current = null
   // File moves change the path-backed id. Follow the active note exactly.
@@ -443,7 +449,7 @@ function Workspace({
       )
       if (!active) return
       const list = await store.refresh()
-      return list.notes[0] ?? (local ? emptyNote : await store.create())
+      return list.notes[0] ?? (local || cloud ? emptyNote : await store.create())
     })
     if (ok) toast.success(w('Note deleted'))
   }
@@ -692,7 +698,8 @@ function Workspace({
             role="status"
             className="ms-1.5 me-auto inline-flex min-w-0 items-center gap-[5px] overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted-foreground"
           >
-            {headerStatus === 'saved' && (
+            {snapshot.sync && <span className="truncate">{t(snapshot.sync)}</span>}
+            {!cloud && headerStatus === 'saved' && (
               <>
                 <Check className="size-3.5 shrink-0 stroke-[1.75] text-primary" aria-hidden="true" />{' '}
                 <span className="truncate">{t(local ? 'On disk' : 'Saved locally')}</span>
@@ -903,7 +910,9 @@ function Workspace({
                 {w('Delete note?')}
               </AlertDialogPrimitive.Title>
               <AlertDialogPrimitive.Description className="text-[13px] leading-[1.55] text-muted-foreground">
-                {local ? (
+                {cloud ? (
+                  <>{t('Delete on all devices?')} <bdi>{deleteTargetTitle}</bdi></>
+                ) : local ? (
                   t('Move this file to .raasta-trash?')
                 ) : pendingDelete && pendingDelete.id !== note.id ? (
                   <>
@@ -1090,7 +1099,8 @@ function DocumentSurface({
   const t = useT()
   const lang = useContext(LanguageContext)
   const { dark, dir } = useContext(Preferences)
-  const draft = useDraft(note, controls.store.save)
+  const cloud = controls.store.kind === 'cloud'
+  const draft = useDraft(cloud ? current : note, controls.store.save)
 
   // Keep synchronous ref updated for header actions, switching, and deletion.
   draftRef.current = draft
@@ -1113,7 +1123,7 @@ function DocumentSurface({
         <Input
           className={`${styles.title} h-auto rounded-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0`}
           dir="auto"
-          readOnly={controls.store.kind !== 'browser'}
+          readOnly={!cloud && controls.store.kind !== 'browser'}
           disabled={switching}
           aria-label={t('Note title')}
           placeholder={t('Untitled')}
@@ -1148,6 +1158,7 @@ function DocumentSurface({
             : { toolbar: 'compact', statusBar: false, modeSwitcher: true, blockHandles: false }
         }
         layout={{ height: '100%', minHeight: '0' }}
+        value={cloud ? draft.getContent() : undefined}
         defaultValue={note.content}
         onChange={draft.setContent}
         placeholder={t('Start writing…')}
