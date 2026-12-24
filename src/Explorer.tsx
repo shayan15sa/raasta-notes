@@ -132,6 +132,7 @@ export function Explorer({
   const [deletingFolder, setDeletingFolder] = useState<Group | null>(null)
   const [iconFolder, setIconFolder] = useState<Group | null>(null)
   const [pinnedIds, setPinnedIds] = useState<string[]>(() => readPinnedNotes(workspaceId))
+  const [tagsOpen, setTagsOpen] = useState(false)
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null)
   const [dragging, setDragging] = useState<DragItem | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null>(null)
@@ -849,6 +850,61 @@ export function Explorer({
 
   return (
     <>
+      {tags.length > 0 && (
+        <Collapsible
+          open={tagsOpen}
+          onOpenChange={setTagsOpen}
+          className="mb-1 shrink-0 border-0 border-b border-solid border-border/70 pb-1.5"
+        >
+          <button
+            type="button"
+            aria-expanded={tagsOpen}
+            onClick={() => setTagsOpen((prev) => !prev)}
+            className="flex w-full items-center gap-1.5 rounded-[5px] border-0 bg-transparent px-[7px] py-[5px] text-start text-[11px] font-[650] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ltr:uppercase ltr:tracking-[0.06em] max-[721px]:min-h-[34px]"
+          >
+            <ChevronRight
+              aria-hidden="true"
+              style={tagsOpen ? { transform: 'rotate(90deg)' } : undefined}
+              className={`${s.chevron} shrink-0 stroke-[1.7]`}
+            />
+            <span>{t('Tags')}</span>
+            {scope.tag && !tagsOpen ? (
+              <span
+                dir="auto"
+                className="ms-1 truncate rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-primary"
+              >
+                #{scope.tag}
+              </span>
+            ) : null}
+            <span className="ms-auto rounded bg-accent px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-muted-foreground tabular-nums">
+              {tags.length}
+            </span>
+          </button>
+          <CollapsibleContent>
+            <div className="flex max-h-[140px] flex-wrap items-center gap-1 overflow-y-auto px-[5px] pt-1.5 pb-0.5">
+              {tags.map((tag) => {
+                const pressed = scope.tag === tag
+                return (
+                  <Button
+                    key={tag}
+                    variant={pressed ? 'secondary' : 'ghost'}
+                    size="sm"
+                    aria-pressed={pressed}
+                    onClick={() => filter({ ...scope, tag: pressed ? undefined : tag })}
+                    className={`h-auto max-w-full justify-start whitespace-normal wrap-anywhere rounded-[5px] border-0 px-[7px] py-[5px] text-start text-xs shadow-none max-[721px]:min-h-[34px] ${
+                      pressed
+                        ? 'bg-accent-soft font-[550] text-primary hover:bg-accent-soft hover:text-primary'
+                        : 'bg-accent font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
+                    }`}
+                  >
+                    #{tag}
+                  </Button>
+                )
+              })}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
       {pinnedNotes.length > 0 && (
         <div
           data-pinned-notes=""
@@ -990,32 +1046,6 @@ export function Explorer({
           </ContextMenuContent>
         </ContextMenu>
       </ScrollArea>
-      {tags.length > 0 && (
-        <div className="flex max-h-[24%] shrink-0 flex-wrap items-center gap-1 overflow-auto border-0 border-t border-solid border-border pt-2.5">
-          <strong className="me-auto w-full px-1.5 text-[11px] font-[650] text-muted-foreground ltr:uppercase ltr:tracking-[0.06em]">
-            {t('Tags')}
-          </strong>
-          {tags.map((tag) => {
-            const pressed = scope.tag === tag
-            return (
-              <Button
-                key={tag}
-                variant={pressed ? 'secondary' : 'ghost'}
-                size="sm"
-                aria-pressed={pressed}
-                onClick={() => filter({ ...scope, tag: pressed ? undefined : tag })}
-                className={`h-auto max-w-full justify-start whitespace-normal wrap-anywhere rounded-[5px] border-0 px-[7px] py-[5px] text-start text-xs shadow-none max-[721px]:min-h-[34px] ${
-                  pressed
-                    ? 'bg-accent-soft font-[550] text-primary hover:bg-accent-soft hover:text-primary'
-                    : 'bg-accent font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
-                }`}
-              >
-                #{tag}
-              </Button>
-            )
-          })}
-        </div>
-      )}
       <FolderIconPickerDialog
         folder={iconFolder}
         onOpenChange={(open) => {
