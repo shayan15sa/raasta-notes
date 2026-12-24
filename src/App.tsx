@@ -665,11 +665,11 @@ function Workspace({
           data-focus-hidden={focusMode && !headerRevealed ? 'true' : undefined}
           onMouseEnter={focusMode ? showFocusHeader : undefined}
           onMouseLeave={focusMode ? scheduleHideFocusHeader : undefined}
-          className={`flex min-h-[44px] shrink-0 items-center gap-0.5 border-0 border-b border-solid border-border px-3.5 py-1.5 text-muted-foreground transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none max-[721px]:px-2 ${
+          className={`flex min-h-[44px] shrink-0 items-center gap-0.5 border-0 border-b border-solid border-border px-3.5 py-1.5 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none max-[721px]:px-2 ${
             focusMode
               ? headerRevealed
-                ? 'absolute inset-x-0 top-0 z-40 translate-y-0 bg-background/95 opacity-100 shadow-sm backdrop-blur-sm'
-                : 'pointer-events-none absolute inset-x-0 top-0 z-40 -translate-y-full bg-background/95 opacity-0 shadow-sm backdrop-blur-sm focus-within:pointer-events-auto focus-within:translate-y-0 focus-within:opacity-100'
+                ? 'absolute inset-x-0 top-0 z-40 translate-y-0 bg-background/95 shadow-sm backdrop-blur-sm'
+                : 'pointer-events-none absolute inset-x-0 top-0 z-40 -translate-y-full bg-background/95 shadow-sm backdrop-blur-sm focus-within:pointer-events-auto focus-within:translate-y-0'
               : 'relative bg-background'
           }`}
         >
