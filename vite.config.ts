@@ -18,9 +18,9 @@ export default defineConfig({
       manifest: {
         name: 'Raasta Notes', short_name: 'Raasta',
         theme_color: '#215c4e', background_color: '#ffffff',
-        display: 'standalone', start_url: '/',
+        display: 'standalone', start_url: '.', scope: '.',
         icons: [192, 512].map(size => ({
-          src: '/icon-' + size + '.png', sizes: size + 'x' + size, type: 'image/png'
+          src: 'icon-' + size + '.png', sizes: size + 'x' + size, type: 'image/png'
         })),
       },
       workbox: {

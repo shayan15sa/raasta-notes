@@ -993,7 +993,7 @@ function SidebarInner({
     <>
       <SidebarHeader className="gap-2">
         <div className="flex min-h-[44px] items-center gap-[7px] px-[5px] font-[650] text-sidebar-foreground">
-          <img width="23" src="/mark.svg" alt="" className="w-[23px] shrink-0" />
+          <img width="23" src={import.meta.env.BASE_URL + "mark.svg"} alt="" className="w-[23px] shrink-0" />
           <span className="truncate">{t('Raasta Notes')}</span>
         </div>
 

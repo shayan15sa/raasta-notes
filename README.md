@@ -1,5 +1,7 @@
 # Raasta Notes
 
+[Open Raasta Notes](https://shayan15sa.github.io/raasta-notes/) · Notes stay in your browser or selected local workspace. GitHub Pages serves the app and does not sync your notes.
+
 Local Markdown notes built with Vite, React, TypeScript and the published
 `@raasta/react@0.9.1` package. Changes in a sibling Raasta checkout will
 not affect this app until the dependency is updated.
