@@ -24,9 +24,12 @@ export function Metadata({ note, folders, tags, store, run }: Props & { note: No
     <div className="flex max-h-[18vh] flex-wrap items-center gap-1.5 overflow-auto text-xs text-muted-foreground">
       <Folder className="size-3.5 shrink-0" />
       <Select
+        disabled={store.kind === 'file'}
         value={note.folderId || UNFILED}
         onValueChange={(value) => {
-          run(() => store.move(note.id, value === UNFILED ? '' : value))
+          run(async () => {
+            await store.move(note.id, value === UNFILED ? '' : value)
+          })
         }}
       >
         <SelectTrigger

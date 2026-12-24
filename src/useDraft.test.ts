@@ -66,13 +66,18 @@ interface HookSlot {
 }
 let slots: HookSlot[] = []
 let cursor = 0
-let pendingEffects: Array<{ fn: () => void | (() => void); deps?: readonly unknown[]; cleanup?: () => void }> = []
+let pendingEffects: Array<{
+  fn: () => void | (() => void)
+  deps?: readonly unknown[]
+  cleanup?: () => void
+}> = []
 let cleanups: Array<() => void> = []
 
 const depsChanged = (a?: readonly unknown[], b?: readonly unknown[]) =>
   !a || !b || a.length !== b.length || a.some((v, i) => !Object.is(v, b[i]))
 
-vi.mock('./db', () => ({ db: dbMock }))
+import { browserSave } from './db'
+const save = browserSave(dbMock as unknown as Parameters<typeof browserSave>[0])
 vi.mock('react', () => ({
   useState<T>(init: T) {
     const i = cursor++
@@ -126,7 +131,7 @@ function mount(note: Note) {
   store.set(note.id, { ...note })
   const render = (n: Note = note) => {
     cursor = 0
-    const result = useDraft(n)
+    const result = useDraft(n, save)
     const effects = pendingEffects.splice(0)
     for (const e of effects) {
       e.cleanup?.()

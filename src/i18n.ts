@@ -5,6 +5,33 @@ export type Language = 'en' | 'fa'
 export const LanguageContext = createContext<Language>('en')
 
 const fa: Record<string, string> = {
+  'Unsaved edits. Discard and switch workspaces?':
+    'تغییرات ذخیره نشده‌اند. کنار گذاشته شوند و فضای کاری تغییر کند؟',
+  Workspaces: 'فضاهای کاری',
+  Browser: 'مرورگر',
+  'Open local folder': 'باز کردن پوشه محلی',
+  'Open Markdown file': 'باز کردن فایل مارک‌داون',
+  'New browser workspace': 'فضای کاری جدید در مرورگر',
+  'Workspace name': 'نام فضای کاری',
+  'Refresh from disk': 'تازه‌سازی از دیسک',
+  'Forget access': 'فراموش کردن دسترسی',
+  'On disk': 'روی دیسک',
+  'Move this file to .raasta-trash?': 'فایل به پوشهٔ .raasta-trash منتقل شود؟',
+  'Only empty local folders can be deleted.': 'فقط پوشه‌های محلی خالی را می‌توان حذف کرد.',
+  'File changed on disk. Export your draft and reload from disk.':
+    'فایل روی دیسک تغییر کرده است. پیش‌نویس را برون‌بری و فایل را دوباره بارگیری کنید.',
+  'Reload from disk': 'بارگیری مجدد از دیسک',
+  'Discard this draft and reload from disk?': 'پیش‌نویس کنار گذاشته شود و فایل از دیسک بارگیری شود؟',
+  'Open the containing folder to manage files.': 'برای مدیریت فایل‌ها پوشهٔ حاوی فایل را باز کنید.',
+  'Folder or file access denied.': 'اجازهٔ دسترسی به فایل یا پوشه داده نشد.',
+  'Direct folder access requires a supported desktop browser and HTTPS or localhost.':
+    'دسترسی مستقیم به پوشه به مرورگر دسکتاپ سازگار و HTTPS یا localhost نیاز دارد.',
+  'Invalid filename.': 'نام فایل نامعتبر است.',
+  'That name is already in use.': 'این نام قبلاً استفاده شده است.',
+  'Invalid YAML frontmatter.': 'فرادادهٔ YAML نامعتبر است.',
+  'Unsupported YAML tags.': 'قالب برچسب‌های YAML پشتیبانی نمی‌شود.',
+  'Unclosed YAML frontmatter.': 'بخش فرادادهٔ YAML بسته نشده است.',
+
   // App & Workspace
   'Raasta Notes': 'یادداشت‌های راستا',
   'Cannot open local storage. Check your browser storage permissions and reload.':

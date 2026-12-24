@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { db, type Note } from './db'
+import type { Save } from './storage/store'
+import { type Note } from './db'
 
 export type DraftStatus = 'saved' | 'saving' | 'error' | 'conflict'
 
@@ -15,7 +16,7 @@ export interface UseDraftResult {
 const DEBOUNCE_MS = 500
 const MAX_WAIT_MS = 2000
 
-export function useDraft(note: Note): UseDraftResult {
+export function useDraft(note: Note, save: Save): UseDraftResult {
   const [title, setTitleState] = useState(note.title)
   const [status, setStatusState] = useState<DraftStatus>('saved')
 
@@ -51,70 +52,59 @@ export function useDraft(note: Note): UseDraftResult {
     }
   }, [])
 
-  const drain = useCallback(async (onDone: () => void): Promise<boolean> => {
-    try {
-      while (savedSeqRef.current < editSeqRef.current) {
-        clearTimers()
-        if (conflictRef.current) {
-          updateStatus('conflict')
-          return false
-        }
-
-        const snapshot = {
-          title: titleRef.current,
-          content: contentRef.current,
-          seq: editSeqRef.current,
-        }
-
-        if (
-          snapshot.title === savedRef.current.title &&
-          snapshot.content === savedRef.current.content
-        ) {
-          savedSeqRef.current = snapshot.seq
-          continue
-        }
-
-        const noteId = noteIdRef.current
-        const expectedRevision = revisionRef.current
-        updateStatus('saving')
-
-        try {
-          const outcome = await db.transaction('rw', db.notes, async () => {
-            const current = await db.notes.get(noteId)
-            if (!current || current.revision !== expectedRevision) {
-              return 'conflict' as const
-            }
-            const nextRevision = current.revision + 1
-            const updated = await db.notes.update(noteId, {
-              title: snapshot.title,
-              content: snapshot.content,
-              updatedAt: Date.now(),
-              revision: nextRevision,
-            })
-            return updated === 0 ? ('conflict' as const) : nextRevision
-          })
-
-          if (outcome === 'conflict') {
-            conflictRef.current = true
+  const drain = useCallback(
+    async (onDone: () => void): Promise<boolean> => {
+      try {
+        while (savedSeqRef.current < editSeqRef.current) {
+          clearTimers()
+          if (conflictRef.current) {
             updateStatus('conflict')
             return false
           }
 
-          revisionRef.current = outcome
-          savedRef.current = { title: snapshot.title, content: snapshot.content }
-          savedSeqRef.current = snapshot.seq
-        } catch {
-          updateStatus('error')
-          return false
-        }
-      }
+          const snapshot = {
+            title: titleRef.current,
+            content: contentRef.current,
+            seq: editSeqRef.current,
+          }
 
-      updateStatus('saved')
-      return true
-    } finally {
-      onDone()
-    }
-  }, [clearTimers, updateStatus])
+          if (
+            snapshot.title === savedRef.current.title &&
+            snapshot.content === savedRef.current.content
+          ) {
+            savedSeqRef.current = snapshot.seq
+            continue
+          }
+
+          const noteId = noteIdRef.current
+          const expectedRevision = revisionRef.current
+          updateStatus('saving')
+
+          try {
+            const outcome = await save(noteId, expectedRevision, snapshot.title, snapshot.content)
+            if (outcome === 'conflict') {
+              conflictRef.current = true
+              updateStatus('conflict')
+              return false
+            }
+
+            revisionRef.current = outcome
+            savedRef.current = { title: snapshot.title, content: snapshot.content }
+            savedSeqRef.current = snapshot.seq
+          } catch {
+            updateStatus('error')
+            return false
+          }
+        }
+
+        updateStatus('saved')
+        return true
+      } finally {
+        onDone()
+      }
+    },
+    [clearTimers, updateStatus, save],
+  )
 
   const flush = useCallback((): Promise<boolean> => {
     clearTimers()
@@ -200,7 +190,11 @@ export function useDraft(note: Note): UseDraftResult {
       clearTimers()
       document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('keydown', onKeyDown)
-      if (editSeqRef.current > savedSeqRef.current && !conflictRef.current) {
+      if (
+        editSeqRef.current > savedSeqRef.current &&
+        !conflictRef.current &&
+        statusRef.current !== 'error'
+      ) {
         void flush()
       }
     }

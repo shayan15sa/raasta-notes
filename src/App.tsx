@@ -1,5 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type RefObject } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { WorkspaceMenu } from './WorkspaceMenu'
+import { home, connect, type Bookmark } from './storage/registry'
+import type { Store, Snapshot } from './storage/store'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { RaastaEditor } from '@raasta/react'
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui'
@@ -49,7 +51,7 @@ import {
   CommandShortcut,
 } from '@/components/ui/command'
 import { Toaster } from '@/components/ui/sonner'
-import { createNote, db, organization, type Note } from './db'
+import type { Note } from './db'
 import { useDraft, type DraftStatus, type UseDraftResult } from './useDraft'
 import { downloadMarkdown, readMarkdown } from './markdown'
 import side from './Sidebar.module.css'
@@ -84,6 +86,7 @@ function hasOpenModal() {
   return !!document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]')
 }
 
+const emptyNote: Note = { id: '', title: '', content: '', createdAt: 0, updatedAt: 0, revision: 0 }
 export function App() {
   const t = useT()
   const {
@@ -118,16 +121,21 @@ export function App() {
   const [note, select] = useState<Note>()
   const [error, setError] = useState(false)
 
+  const [session, setSession] = useState<{ item: Bookmark; store: Store; initial: Snapshot }>()
+  async function activate(item: Bookmark) {
+    const store = await connect(item)
+    const initial = await store.refresh()
+    const first = initial.notes[0] ?? (store.kind === 'browser' ? await store.create() : emptyNote)
+    setSession({ item, store, initial })
+    filter(emptyScope)
+    read(false)
+    select(first)
+    if (isNarrow()) toggle(false)
+  }
   useEffect(() => {
-    db.notes
-      .orderBy('updatedAt')
-      .last()
-      .then((last) => last ?? createNote())
-      .then(select)
-      .catch(() => setError(true))
+    void activate(home).catch(() => setError(true))
   }, [])
-
-  if (!note)
+  if (!note || !session)
     return (
       <p
         role="status"
@@ -142,6 +150,9 @@ export function App() {
   return (
     <TooltipProvider delayDuration={350} skipDelayDuration={120}>
       <Workspace
+        key={session.item.id}
+        {...session}
+        activate={activate}
         {...{ scope, filter, reading, read, focusMode, setFocusMode, open, toggle, isMobile }}
         note={note}
         select={select}
@@ -153,6 +164,10 @@ export function App() {
 }
 
 function Workspace({
+  store,
+  item,
+  initial,
+  activate,
   note,
   select,
   update,
@@ -166,6 +181,10 @@ function Workspace({
   toggle,
   isMobile,
 }: {
+  store: Store
+  item: Bookmark
+  initial: Snapshot
+  activate: (item: Bookmark) => Promise<void>
   scope: Scope
   filter: (s: Scope) => void
   reading: boolean
@@ -183,11 +202,16 @@ function Workspace({
   const w = useWorkspaceT()
   const { dir, openSettings } = useContext(Preferences)
 
-  const notes = useLiveQuery(() => db.notes.orderBy('updatedAt').reverse().toArray()) ?? []
-  const folders = useLiveQuery(() =>
-    db.folders.toArray().then((rows) => rows.sort((a, b) => a.name.localeCompare(b.name))),
-  )
-  const folderList = folders ?? []
+  const [snapshot, setSnapshot] = useState(initial)
+  const [epoch, reset] = useState(0)
+  useEffect(() => {
+    const stop = store.subscribe(setSnapshot)
+    return stop
+  }, [store])
+  const notes = snapshot.notes
+  const folders = snapshot.folders
+  const folderList = [...folders].sort((a, b) => a.name.localeCompare(b.name))
+  const local = store.kind !== 'browser'
   const tags = [...new Set(notes.flatMap((n) => n.tags ?? []))].sort()
   if (scope.tag && !tags.includes(scope.tag)) tags.push(scope.tag)
   const current = notes.find((n) => n.id === note.id) ?? note
@@ -219,14 +243,35 @@ function Workspace({
   const headerTitle = draftMeta.noteId === note.id ? draftMeta.title : note.title
   const headerStatus = draftMeta.noteId === note.id ? draftMeta.status : 'saved'
 
+  if (!note.id) draftRef.current = null
+  // File moves change the path-backed id. Follow the active note exactly.
+  const movedTo = useRef<string | undefined>(undefined)
   const controls = {
     folders: folderList,
     tags,
-    store: organization,
+    store: local
+      ? {
+          ...store,
+          move: async (id: string, parent: string) => {
+            const result = await store.move(id, parent)
+            if (id === note.id && result) movedTo.current = result
+          },
+        }
+      : store,
     run: async (action: () => Promise<void>) => {
       setError('')
       try {
-        await action()
+        if (!local) return await action()
+        await change(async () => {
+          movedTo.current = undefined
+          await action()
+          if (!note.id) return
+          const next = await store.get(movedTo.current ?? note.id)
+          if (next && (next.id !== note.id || next.content !== draftRef.current?.getContent())) {
+            reset((v) => v + 1)
+            return next
+          }
+        })
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not organize notes.')
       }
@@ -267,7 +312,7 @@ function Workspace({
   }, [commandOpen, reading, read])
 
   async function add(title = '', content = '', folder = scope.folder) {
-    const created = await createNote(title, content, folder, scope.tag ? [scope.tag] : [])
+    const created = await store.create(title, content, folder, scope.tag ? [scope.tag] : [])
     filter({ ...scope, folder, closed: [], query: '' })
     read(false)
     return created
@@ -300,7 +345,7 @@ function Workspace({
     filter({ ...scope, folder: target.folderId ?? '' })
     if (isNarrow()) toggle(false)
     if (target.id !== activeNoteRef.current.id) {
-      void change(() => db.notes.get(target.id))
+      void change(() => store.get(target.id))
     }
   }
 
@@ -331,44 +376,42 @@ function Workspace({
   }
 
   function requestDeleteNote(target: Note) {
+    if (!target.id || store.kind === 'file') {
+      setError('Open the containing folder to manage files.')
+      return
+    }
     setPendingDelete(target)
   }
 
   async function confirmDeleteNote(target: Note) {
-    if (target.id === activeNoteRef.current.id) {
-      const ok = await change(() =>
-        db.transaction('rw', db.notes, async () => {
-          const activeDraft = draftRef.current
-          const latest = await db.notes.get(target.id)
-          if (
-            latest &&
-            activeDraft &&
-            (latest.title !== activeDraft.title || latest.content !== activeDraft.getContent())
-          ) {
-            throw new Error('This note changed in another tab. Reload before deleting.')
-          }
-          await db.notes.delete(target.id)
-          return (await db.notes.orderBy('updatedAt').last()) ?? createNote()
-        }),
+    const ok = await change(async () => {
+      const active = target.id === note.id
+      const draft = draftRef.current
+      await store.remove(
+        target,
+        active && draft ? { title: draft.title, content: draft.getContent() } : undefined,
       )
-      if (ok) toast.success(w('Note deleted'))
-      return
-    }
+      if (!active) return
+      const list = await store.refresh()
+      return list.notes[0] ?? (local ? emptyNote : await store.create())
+    })
+    if (ok) toast.success(w('Note deleted'))
+  }
 
+  async function reload(discard = false) {
     if (switchingRef.current) return
+    if (discard && !confirm(t('Discard this draft and reload from disk?'))) return
     switchingRef.current = true
     setSwitching(true)
-    setError('')
     try {
-      await db.transaction('rw', db.notes, async () => {
-        const latest = await db.notes.get(target.id)
-        if (!latest) throw new Error('Note was deleted.')
-        if (latest.revision !== target.revision) {
-          throw new Error('This note changed in another tab. Reload before deleting.')
-        }
-        await db.notes.delete(target.id)
-      })
-      toast.success(w('Note deleted'))
+      if (item.handle && (await item.handle.requestPermission({ mode: 'readwrite' })) !== 'granted')
+        throw new Error('Folder or file access denied.')
+      if (!discard && draftRef.current && !(await draftRef.current.flush())) return
+      const listing = await store.refresh()
+      const next = listing.notes.find((n) => n.id === note.id) ?? listing.notes[0] ?? emptyNote
+      select(next)
+      reset((v) => v + 1)
+      setError('')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not complete the action.')
     } finally {
@@ -376,9 +419,59 @@ function Workspace({
       setSwitching(false)
     }
   }
-
+  useEffect(() => {
+    if (!local || !note.id) return
+    let cancelled = false
+    async function check() {
+      if (document.hidden || switchingRef.current || draftRef.current?.status !== 'saved') return
+      try {
+        const fresh = await store.get(note.id)
+        const draft = draftRef.current
+        if (
+          !cancelled &&
+          !switchingRef.current &&
+          draft?.status === 'saved' &&
+          fresh &&
+          draft.getContent() !== fresh.content
+        ) {
+          select(fresh)
+          reset((v) => v + 1)
+        }
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not complete the action.')
+      }
+    }
+    const timer = setInterval(check, 5000)
+    window.addEventListener('focus', check)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+      window.removeEventListener('focus', check)
+    }
+  }, [store, note, local, select])
+  const menu = (
+    <WorkspaceMenu
+      current={item}
+      refresh={() => reload()}
+      activate={async (next) => {
+        if (switchingRef.current) return
+        switchingRef.current = true
+        setSwitching(true)
+        try {
+          if (draftRef.current && !(await draftRef.current.flush())) {
+            if (!confirm(t('Unsaved edits. Discard and switch workspaces?'))) return
+          }
+          await activate(next)
+        } finally {
+          switchingRef.current = false
+          setSwitching(false)
+        }
+      }}
+    />
+  )
   const sidebarContent = (
     <SidebarInner
+      menu={menu}
       controls={controls}
       notes={notes}
       scope={scope}
@@ -395,6 +488,15 @@ function Workspace({
   )
 
   const sidebarSide = dir === 'rtl' ? 'right' : 'left'
+  useEffect(() => {
+    if (headerStatus === 'saved') return
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = true
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [headerStatus])
   const showBannerError = (error && !open) || headerStatus === 'conflict' || headerStatus === 'error'
   const deleteTargetTitle = pendingDelete ? pendingDelete.title.trim() || t('Untitled') : ''
 
@@ -455,7 +557,7 @@ function Workspace({
             {headerStatus === 'saved' && (
               <>
                 <Check className="size-3.5 shrink-0 stroke-[1.75] text-primary" aria-hidden="true" />{' '}
-                <span className="truncate">{t('Saved locally')}</span>
+                <span className="truncate">{t(local ? 'On disk' : 'Saved locally')}</span>
               </>
             )}
             {headerStatus === 'saving' && <span className="truncate">{t('Saving…')}</span>}
@@ -510,7 +612,10 @@ function Workspace({
                 className={`${topBtn} max-[721px]:w-[30px] max-[721px]:px-0`}
               >
                 <CommandIcon aria-hidden="true" />
-                <kbd dir="ltr" className="hidden rounded border border-solid border-border bg-muted px-1 py-0 text-[10px] leading-[1.5] font-medium text-muted-foreground tabular-nums min-[900px]:inline-block">
+                <kbd
+                  dir="ltr"
+                  className="hidden rounded border border-solid border-border bg-muted px-1 py-0 text-[10px] leading-[1.5] font-medium text-muted-foreground tabular-nums min-[900px]:inline-block"
+                >
                   {shortcutModifier}K
                 </kbd>
               </Button>
@@ -539,6 +644,7 @@ function Workspace({
               <Button
                 variant="ghost"
                 size="sm"
+                disabled={!note.id}
                 aria-label={t('Export Markdown')}
                 onClick={handleExport}
                 className={topBtn}
@@ -555,6 +661,7 @@ function Workspace({
               <Button
                 variant="ghost"
                 size="icon"
+                disabled={!note.id || store.kind === 'file'}
                 aria-label={t('Delete note')}
                 onClick={() => requestDeleteNote(current)}
                 className={`${topIconBtn} hover:text-destructive`}
@@ -571,24 +678,43 @@ function Workspace({
             role="alert"
             className="shrink-0 border-0 border-b border-solid border-destructive/40 bg-destructive/10 px-4 py-2 text-[13px] leading-[1.4] text-foreground"
           >
-            {t(error) ||
+            {(headerStatus !== 'conflict' && t(error)) ||
               (headerStatus === 'conflict'
-                ? t('Changed in another tab. Export your draft before reloading.')
+                ? t(
+                    local
+                      ? 'File changed on disk. Export your draft and reload from disk.'
+                      : 'Changed in another tab. Export your draft before reloading.',
+                  )
                 : t('Save failed. Export your draft to keep a copy.'))}
+            {local && (
+              <Button variant="outline" size="sm" onClick={() => reload(true)}>
+                {t('Reload from disk')}
+              </Button>
+            )}
           </div>
         )}
 
-        <DocumentSurface
-          key={note.id}
-          note={note}
-          current={current}
-          controls={controls}
-          reading={reading}
-          focusMode={focusMode}
-          switching={switching}
-          draftRef={draftRef}
-          onDraftMeta={onDraftMeta}
-        />
+        {!note.id ? (
+          <div className="m-auto p-5">
+            <Button onClick={() => change(() => add())}>{t('New note')}</Button>
+          </div>
+        ) : (
+          <DocumentSurface
+            rename={() => {
+              const name = prompt(t('Rename'), note.title)
+              if (name && name !== note.title) void change(() => store.rename!(note, name))
+            }}
+            key={note.id + ':' + epoch}
+            note={note}
+            current={current}
+            controls={controls}
+            reading={reading}
+            focusMode={focusMode}
+            switching={switching}
+            draftRef={draftRef}
+            onDraftMeta={onDraftMeta}
+          />
+        )}
       </main>
 
       <QuickSwitchCommand
@@ -634,7 +760,9 @@ function Workspace({
                 {w('Delete note?')}
               </AlertDialogPrimitive.Title>
               <AlertDialogPrimitive.Description className="text-[13px] leading-[1.55] text-muted-foreground">
-                {pendingDelete && pendingDelete.id !== note.id ? (
+                {local ? (
+                  t('Move this file to .raasta-trash?')
+                ) : pendingDelete && pendingDelete.id !== note.id ? (
                   <>
                     {w('This note will be permanently deleted from this device:')}{' '}
                     <bdi className="font-medium text-foreground">{deleteTargetTitle}</bdi>
@@ -672,6 +800,7 @@ function Workspace({
 }
 
 function SidebarInner({
+  menu,
   controls,
   notes,
   scope,
@@ -685,10 +814,11 @@ function SidebarInner({
   onDeleteNote,
   onImport,
 }: {
+  menu: React.ReactNode
   controls: {
     folders: Folder[]
     tags: string[]
-    store: typeof organization
+    store: Store
     run: (action: () => Promise<void>) => Promise<void>
   }
   notes: Note[]
@@ -740,6 +870,7 @@ function SidebarInner({
         <Button
           variant="outline"
           size="sm"
+          disabled={controls.store.kind === 'file'}
           onClick={() => onNewNote()}
           className="h-[34px] w-full shrink-0 justify-center gap-[7px] rounded-md border border-solid border-border bg-background px-2.5 py-[7px] text-[13px] font-[550] text-foreground shadow-none hover:bg-accent hover:text-foreground [&_svg]:size-4 [&_svg]:stroke-[1.7]"
         >
@@ -786,18 +917,21 @@ function SidebarInner({
         <Button
           variant="ghost"
           size="sm"
+          disabled={controls.store.kind === 'file'}
           onClick={() => fileInputRef.current?.click()}
           className="h-auto w-full shrink-0 justify-start gap-[7px] rounded-[5px] border-0 bg-transparent px-[7px] py-[5px] text-start text-[13px] font-normal text-muted-foreground hover:bg-accent hover:text-foreground max-[721px]:min-h-[34px] [&_svg]:size-4 [&_svg]:stroke-[1.7]"
         >
           <FileUp aria-hidden="true" />
           {t('Import Markdown')}
         </Button>
+        {menu}
       </SidebarFooter>
     </>
   )
 }
 
 function DocumentSurface({
+  rename,
   note,
   current,
   controls,
@@ -812,19 +946,20 @@ function DocumentSurface({
   controls: {
     folders: Folder[]
     tags: string[]
-    store: typeof organization
+    store: Store
     run: (action: () => Promise<void>) => Promise<void>
   }
   reading: boolean
   focusMode: boolean
   switching: boolean
+  rename: () => void
   draftRef: RefObject<UseDraftResult | null>
   onDraftMeta: (meta: DraftMeta) => void
 }) {
   const t = useT()
   const lang = useContext(LanguageContext)
   const { dark, dir } = useContext(Preferences)
-  const draft = useDraft(note)
+  const draft = useDraft(note, controls.store.save)
 
   // Keep synchronous ref updated for header actions, switching, and deletion.
   draftRef.current = draft
@@ -845,6 +980,7 @@ function DocumentSurface({
         <Input
           className={`${styles.title} h-auto rounded-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0`}
           dir="auto"
+          readOnly={controls.store.kind !== 'browser'}
           disabled={switching}
           aria-label={t('Note title')}
           placeholder={t('Untitled')}
@@ -854,6 +990,12 @@ function DocumentSurface({
       )}
       {!reading && (
         <div className={styles.metadata}>
+          {controls.store.kind === 'directory' && (
+            <Button size="sm" variant="ghost" onClick={rename}>
+              <Pencil />
+              {t('Rename')}
+            </Button>
+          )}
           <Metadata {...controls} note={current} />
         </div>
       )}

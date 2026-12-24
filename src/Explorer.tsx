@@ -418,11 +418,13 @@ export function Explorer({
           <FolderPlus />
           <span>{t('New subfolder')}</span>
         </Item>
-        <Item onSelect={() => openFolderEditor(f, true)}>
-          <Pencil />
-          <span>{t('Rename')}</span>
-        </Item>
-        {renderFolderMoveSubmenu(f, kind)}
+        {store.kind !== 'directory' && (
+          <Item onSelect={() => openFolderEditor(f, true)}>
+            <Pencil />
+            <span>{t('Rename')}</span>
+          </Item>
+        )}
+        {store.kind !== 'directory' && renderFolderMoveSubmenu(f, kind)}
         <Separator />
         <Item variant="destructive" onSelect={() => requestDeleteFolder(f)}>
           <Trash2 />
@@ -481,8 +483,8 @@ export function Explorer({
           <FileText />
           <span>{et('Open')}</span>
         </Item>
-        {renderNoteMoveSubmenu(n, kind)}
-        {onDeleteNote && (
+        {store.kind !== 'file' && renderNoteMoveSubmenu(n, kind)}
+        {store.kind !== 'file' && onDeleteNote && (
           <>
             <Separator />
             <Item variant="destructive" onSelect={() => onDeleteNote(n)}>
@@ -583,7 +585,7 @@ export function Explorer({
                       data-folder-id={f.id}
                       data-selected={selected}
                       data-menu-open={openMenuKey === menuKey ? 'true' : undefined}
-                      draggable={!isRenamingThis}
+                      draggable={store.kind !== 'directory' && !isRenamingThis}
                       onDragStart={(e) => handleDragStart({ kind: 'folder', id: f.id }, e)}
                       onDragEnd={handleDragEnd}
                       className={`${s.row} relative flex items-center rounded-[5px] pe-0.5 transition-[background-color,color] duration-150 ease-out motion-reduce:transition-none hover:bg-accent hover:text-foreground ${
@@ -630,10 +632,7 @@ export function Explorer({
                             ) : (
                               <Folder className="size-4 shrink-0" />
                             )}
-                            <span
-                              dir="auto"
-                              className="overflow-hidden text-ellipsis whitespace-nowrap"
-                            >
+                            <span dir="auto" className="overflow-hidden text-ellipsis whitespace-nowrap">
                               {f.name}
                             </span>
                           </Button>
@@ -800,6 +799,7 @@ export function Explorer({
         <Button
           variant="ghost"
           size="icon"
+          disabled={store.kind === 'file'}
           aria-label={t('New folder')}
           title={t('New folder')}
           onClick={() => openFolderEditor({ id: '', name: '', parentId: '' })}
@@ -898,7 +898,9 @@ export function Explorer({
               ) : null}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {t('Delete this folder? Its notes and subfolders will move up one level.')}
+              {store.kind === 'directory'
+                ? t('Only empty local folders can be deleted.')
+                : t('Delete this folder? Its notes and subfolders will move up one level.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
