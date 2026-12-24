@@ -2,7 +2,6 @@ import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from
 import { Check, Monitor, Moon, Pencil, Plus, Sun, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import styles from './Themes.module.css'
 
@@ -266,6 +265,46 @@ const PRESETS: ThemePreset[] = [
       onAccent: '#1d2021',
     },
   },
+  {
+    id: 'tokyo-night',
+    name: 'Tokyo Night',
+    nameFa: 'توکیو نایت',
+    base: 'dark',
+    colors: {
+      canvas: '#1a1b26',
+      sidebarBg: '#16161e',
+      ink: '#c0caf5',
+      inkMuted: '#9aa5ce',
+      inkSubtle: '#565f89',
+      line: '#292e42',
+      hover: '#292e42',
+      surface: '#24283b',
+      codeBg: '#16161e',
+      green: '#7aa2f7',
+      greenSoft: '#283457',
+      onAccent: '#15161e',
+    },
+  },
+  {
+    id: 'gruber-darker',
+    name: 'Gruber Darker',
+    nameFa: 'گروبر دارکر',
+    base: 'dark',
+    colors: {
+      canvas: '#181818',
+      sidebarBg: '#121212',
+      ink: '#e4e4ef',
+      inkMuted: '#b8b8c8',
+      inkSubtle: '#73737c',
+      line: '#353535',
+      hover: '#282828',
+      surface: '#282828',
+      codeBg: '#101010',
+      green: '#ffdd33',
+      greenSoft: '#3b3519',
+      onAccent: '#181818',
+    },
+  },
 ]
 
 const DEFAULT_LIGHT = PRESETS.find((p) => p.id === 'default-light')!
@@ -365,6 +404,16 @@ const COPY: Record<
 
 function isHex(value: unknown): value is string {
   return typeof value === 'string' && HEX_RE.test(value)
+}
+
+function normalizeHex(raw: string): string | null {
+  const cleaned = raw.trim().replace(/^#/, '')
+  if (/^[0-9a-f]{6}$/i.test(cleaned)) return `#${cleaned.toLowerCase()}`
+  if (/^[0-9a-f]{3}$/i.test(cleaned)) {
+    const [r, g, b] = cleaned.toLowerCase()
+    return `#${r}${r}${g}${g}${b}${b}`
+  }
+  return null
 }
 
 function sanitizeColors(raw: unknown, fallback: ThemeColors): ThemeColors {
@@ -507,6 +556,7 @@ export function useTheme(lang: ThemeLang = 'en'): {
   const [state, setState] = useState<ThemeState>(readState)
   const [systemDark, setSystemDark] = useState<boolean>(readSystemDark)
   const [editor, setEditor] = useState<EditorDraft | null>(null)
+  const [hexDrafts, setHexDrafts] = useState<Partial<Record<keyof ThemeColors, string>>>({})
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
@@ -540,6 +590,7 @@ export function useTheme(lang: ThemeLang = 'en'): {
   }
 
   function startNew() {
+    setHexDrafts({})
     setEditor({
       id: null,
       name: `${t.defaultCustomName} ${state.custom.length + 1}`,
@@ -549,6 +600,7 @@ export function useTheme(lang: ThemeLang = 'en'): {
   }
 
   function startEdit(theme: CustomTheme) {
+    setHexDrafts({})
     setEditor({
       id: theme.id,
       name: theme.name,
@@ -829,38 +881,75 @@ export function useTheme(lang: ThemeLang = 'en'): {
             </div>
 
             <div className="grid grid-cols-2 gap-1.5">
-              {COLOR_KEYS.map((key) => (
-                <Label
-                  key={key}
-                  className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md border border-solid border-border bg-background px-2 py-1.5 font-normal transition-colors hover:border-subtle"
-                >
-                  <input
-                    type="color"
-                    className={styles.colorInput}
-                    value={editor.colors[key]}
-                    onChange={(e) => {
-                      const value = e.target.value
-                      if (!isHex(value)) return
-                      setEditor((prev) =>
-                        prev
-                          ? { ...prev, colors: { ...prev.colors, [key]: value.toLowerCase() } }
-                          : prev,
-                      )
-                    }}
-                  />
-                  <span className="flex min-w-0 flex-col leading-tight">
-                    <span className="truncate text-[11px] font-medium text-foreground">
-                      {t.colors[key]}
+              {COLOR_KEYS.map((key) => {
+                const draftValue = hexDrafts[key]
+                const displayed = draftValue ?? editor.colors[key]
+                const invalid = draftValue !== undefined && normalizeHex(draftValue) === null
+                return (
+                  <div
+                    key={key}
+                    className={`flex min-w-0 items-center gap-2 rounded-md border border-solid bg-background px-2 py-1.5 transition-colors hover:border-subtle focus-within:border-primary ${
+                      invalid ? 'border-destructive' : 'border-border'
+                    }`}
+                  >
+                    <input
+                      type="color"
+                      aria-label={t.colors[key]}
+                      className={styles.colorInput}
+                      value={editor.colors[key]}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        if (!isHex(value)) return
+                        setHexDrafts((prev) => {
+                          if (!(key in prev)) return prev
+                          const next = { ...prev }
+                          delete next[key]
+                          return next
+                        })
+                        setEditor((prev) =>
+                          prev
+                            ? { ...prev, colors: { ...prev.colors, [key]: value.toLowerCase() } }
+                            : prev,
+                        )
+                      }}
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                      <span className="truncate text-[11px] font-medium text-foreground">
+                        {t.colors[key]}
+                      </span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        spellCheck={false}
+                        autoComplete="off"
+                        maxLength={7}
+                        aria-label={`${t.colors[key]} hex`}
+                        aria-invalid={invalid || undefined}
+                        value={displayed}
+                        onChange={(e) => {
+                          const raw = e.target.value
+                          setHexDrafts((prev) => ({ ...prev, [key]: raw }))
+                          const normalized = normalizeHex(raw)
+                          if (normalized) {
+                            setEditor((prev) =>
+                              prev ? { ...prev, colors: { ...prev.colors, [key]: normalized } } : prev,
+                            )
+                          }
+                        }}
+                        onBlur={() => {
+                          setHexDrafts((prev) => {
+                            if (!(key in prev)) return prev
+                            const next = { ...prev }
+                            delete next[key]
+                            return next
+                          })
+                        }}
+                        className="w-full min-w-0 rounded border-0 bg-transparent p-0 text-start font-mono text-[10px] tabular-nums text-muted-foreground outline-none focus:text-foreground"
+                      />
                     </span>
-                    <span
-                      dir="ltr"
-                      className="text-start font-mono text-[10px] tabular-nums text-muted-foreground"
-                    >
-                      {editor.colors[key]}
-                    </span>
-                  </span>
-                </Label>
-              ))}
+                  </div>
+                )
+              })}
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-0.5">
