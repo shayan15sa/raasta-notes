@@ -1,4 +1,4 @@
-.searchInput:focus-visible {
+input.searchInput:focus-visible {
   outline: none;
 }
 
