@@ -156,4 +156,12 @@ test('inline folder cancel, whole-area nested drops, and collapse animation', as
   expect(await expandAnim).toContain('collapsible')
   await expect(outerContent).toHaveAttribute('data-state', 'open')
   await expect(innerChild).toBeVisible()
+
+  await outerButton.click()
+  await expect(innerChild).toBeHidden()
+  await outerButton.hover()
+  await page.getByRole('button', { name: 'New note in Outer', exact: true }).click()
+  await expect(title).toHaveValue('')
+  await expect(folder).toHaveText('Outer')
+  await expect(outerContent).toHaveAttribute('data-state', 'open')
 })

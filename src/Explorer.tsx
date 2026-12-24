@@ -12,6 +12,7 @@ import {
   FolderPlus,
   MoreHorizontal,
   Pencil,
+  Plus,
   Trash2,
 } from 'lucide-react'
 import {
@@ -637,6 +638,24 @@ export function Explorer({
                             </span>
                           </Button>
                           <div className={`${s.actions} shrink-0 items-center`}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`${t('New note in')} ${f.name}`}
+                              title={`${t('New note in')} ${f.name}`}
+                              draggable={false}
+                              onDragStart={(e) => {
+                                e.preventDefault()
+                                e.stopPropagation()
+                              }}
+                              onClick={() => {
+                                expandFolderIfClosed(f.id)
+                                newNote(f.id)
+                              }}
+                              className={actionBtn}
+                            >
+                              <Plus />
+                            </Button>
                             <DropdownMenu
                               onOpenChange={(open) =>
                                 setOpenMenuKey((prev) =>
